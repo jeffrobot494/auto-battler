@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Equipment</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Courier New', monospace;
+  background: #1a1a2e;
+  color: #e0e0e0;
+  padding: 20px;
+}
+h1 {
+  text-align: center;
+  color: #c4a747;
+  margin-bottom: 20px;
+  font-size: 28px;
+}
+.container {
+  display: flex;
+  gap: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.panel {
+  background: #16213e;
+  border: 2px solid #0f3460;
+  padding: 20px;
+  border-radius: 8px;
+}
+.panel h2 {
+  color: #c4a747;
+  margin-bottom: 12px;
+  font-size: 18px;
+  border-bottom: 1px solid #0f3460;
+  padding-bottom: 8px;
+}
+.roster-panel {
+  width: 220px;
+  flex-shrink: 0;
+}
+.char-panel {
+  width: 340px;
+  flex-shrink: 0;
+}
+.items-panel {
+  flex: 1;
+}
+.roster-list {
+  list-style: none;
+  max-height: 500px;
+  overflow-y: auto;
+}
+.roster-list li {
+  padding: 8px 10px;
+  cursor: pointer;
+  border-bottom: 1px solid #0f3460;
+}
+.roster-list li:hover { background: #1a1a4e; }
+.roster-list li.selected { background: #0f3460; color: #c4a747; }
+.char-header {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.ascii-art {
+  background: #111;
+  padding: 8px;
+  border: 1px solid #333;
+  white-space: pre;
+  font-size: 13px;
+  line-height: 1.2;
+  color: #adf;
+  flex-shrink: 0;
+}
+.char-info { flex: 1; }
+.char-info .name { font-size: 18px; color: #c4a747; font-weight: bold; }
+.char-info p { margin-bottom: 3px; font-size: 13px; }
+.equip-section { margin-bottom: 12px; }
+.equip-section .label {
+  font-size: 11px;
+  color: #888;
+  margin-bottom: 4px;
+}
+.equip-slot {
+  background: #111;
+  border: 1px solid #0f3460;
+  padding: 8px 10px;
+  border-radius: 4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  min-height: 34px;
+}
+.equip-slot .empty { color: #555; }
+.equip-slot .item-name { color: #e0e0e0; }
+.equip-slot .ubtn {
+  background: #8b0000;
+  color: #e0e0e0;
+  border: none;
+  font-family: 'Courier New', monospace;
+  cursor: pointer;
+  padding: 2px 8px;
+  font-size: 12px;
+  border-radius: 3px;
+}
+.equip-slot .ubtn:hover { background: #a00; }
+.inv-label {
+  font-size: 11px;
+  color: #888;
+  margin-bottom: 4px;
+  margin-top: 12px;
+}
+.char-inv {
+  list-style: none;
+  background: #111;
+  border: 1px solid #0f3460;
+  border-radius: 4px;
+  max-height: 160px;
+  overflow-y: auto;
+}
+.char-inv li {
+  padding: 6px 10px;
+  border-bottom: 1px solid #0f3460;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+.char-inv li .ubtn {
+  background: #8b0000;
+  color: #e0e0e0;
+  border: none;
+  font-family: 'Courier New', monospace;
+  cursor: pointer;
+  padding: 2px 8px;
+  font-size: 12px;
+  border-radius: 3px;
+}
+.char-inv li .ubtn:hover { background: #a00; }
+.char-inv .empty-inv { color: #555; padding: 10px; text-align: center; }
+.item-list {
+  list-style: none;
+  max-height: 500px;
+  overflow-y: auto;
+}
+.item-list li {
+  padding: 8px 10px;
+  border-bottom: 1px solid #0f3460;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+.item-list li .ebtn {
+  background: #0f3460;
+  color: #c4a747;
+  border: 1px solid #c4a747;
+  font-family: 'Courier New', monospace;
+  cursor: pointer;
+  padding: 2px 8px;
+  font-size: 12px;
+  border-radius: 3px;
+}
+.item-list li .ebtn:hover { background: #1a1a4e; }
+.item-list li .ebtn:disabled { opacity: 0.3; cursor: default; }
+.stats-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.stats-row .mini-stat {
+  background: #111;
+  border: 1px solid #0f3460;
+  padding: 4px 6px;
+  text-align: center;
+  border-radius: 3px;
+  flex: 1;
+}
+.stats-row .mini-stat .label { font-size: 9px; color: #888; }
+.stats-row .mini-stat .value { font-size: 14px; color: #fff; }
+.stats-row .mini-stat .mod { font-size: 10px; color: #c4a747; }
+.empty-pane {
+  color: #555;
+  text-align: center;
+  padding: 60px 20px;
+  font-size: 16px;
+}
+.reset-btn {
+  font-family: 'Courier New', monospace;
+  background: #8b0000;
+  color: #e0e0e0;
+  border: 1px solid #a00;
+  padding: 4px 14px;
+  cursor: pointer;
+  font-size: 13px;
+  border-radius: 4px;
+  vertical-align: middle;
+  margin-left: 12px;
+}
+.reset-btn:hover { background: #a00; }
+</style>
+</head>
+<body>
+
+<h1>-- Equipment -- <button class="reset-btn" id="reset-btn">Reset</button></h1>
+
+<div class="container">
+  <div class="panel roster-panel">
+    <h2>Characters</h2>
+    <ul class="roster-list" id="roster-list"></ul>
+  </div>
+
+  <div class="panel char-panel" id="char-panel">
+    <div class="empty-pane" id="empty-msg">Select a character.</div>
+    <div id="char-display" style="display:none">
+      <div class="char-header">
+        <div class="ascii-art" id="char-ascii"></div>
+        <div class="char-info">
+          <p class="name" id="char-name"></p>
+          <p id="char-details"></p>
+          <p id="char-hp"></p>
+          <p id="char-ac"></p>
+        </div>
+      </div>
+      <div class="stats-row" id="stats-row"></div>
+      <div class="equip-section">
+        <div class="label">WEAPON</div>
+        <div class="equip-slot" id="weapon-slot"></div>
+      </div>
+      <div class="equip-section">
+        <div class="label">ARMOR</div>
+        <div class="equip-slot" id="armor-slot"></div>
+      </div>
+      <div class="inv-label">INVENTORY</div>
+      <ul class="char-inv" id="char-inv"></ul>
+    </div>
+  </div>
+
+  <div class="panel items-panel">
+    <h2>Available Items</h2>
+    <ul class="item-list" id="item-list"></ul>
+  </div>
+</div>
+
+<script src="nav.js"></script>
+<script>
+const ITEMS = {
+  health_potion: { name: "Health Potion", type: "consumable" },
+  leather_armor: { name: "Leather Armor", type: "armor", ac: 2 },
+  chainmail_armor: { name: "Chainmail Armor", type: "armor", ac: 4 },
+  platemail_armor: { name: "Platemail Armor", type: "armor", ac: 6 },
+  dagger: { name: "Dagger", type: "weapon", damage: "1d4" },
+  sword: { name: "Sword", type: "weapon", damage: "1d8" },
+  spear: { name: "Spear", type: "weapon", damage: "1d6" },
+  bow: { name: "Bow", type: "weapon", damage: "1d6" },
+  arrow: { name: "Arrow", type: "ammo" },
+};
+
+let characters = [];
+let partyIds = [];
+let merchant = { gold: 100, inventory: [] };
+let equipment = {}; // { charId: { weapon: key|null, armor: key|null, items: [{key, qty}] } }
+let selectedCharId = null;
+
+function loadState() {
+  try { characters = JSON.parse(localStorage.getItem("characters")) || []; } catch(e) { characters = []; }
+  try { partyIds = JSON.parse(localStorage.getItem("party")) || []; } catch(e) { partyIds = []; }
+  try { merchant = JSON.parse(localStorage.getItem("merchant")) || { gold: 100, inventory: [] }; } catch(e) {}
+  try { equipment = JSON.parse(localStorage.getItem("equipment")) || {}; } catch(e) { equipment = {}; }
+}
+
+function saveState() {
+  localStorage.setItem("merchant", JSON.stringify(merchant));
+  localStorage.setItem("equipment", JSON.stringify(equipment));
+}
+
+function getCharEquip(id) {
+  if (!equipment[id]) equipment[id] = { weapon: null, armor: null, items: [] };
+  return equipment[id];
+}
+
+function mod(score) { return Math.floor((score - 10) / 2); }
+function modStr(m) { return m >= 0 ? "+" + m : "" + m; }
+const ATTR_NAMES = ["STR","DEX","CON","INT","WIS","CHA"];
+
+function calcAC(char) {
+  const eq = getCharEquip(char.id);
+  let ac = 10 + mod(char.stats[1]);
+  if (eq.armor && ITEMS[eq.armor]) ac += ITEMS[eq.armor].ac;
+  return ac;
+}
+
+function availableItems() {
+  // Merchant inventory minus all equipped items
+  const pool = merchant.inventory.map(e => ({ key: e.key, qty: e.qty }));
+  // Subtract equipped items from all characters
+  for (const cid in equipment) {
+    const eq = equipment[cid];
+    if (eq.weapon) subtractFromPool(pool, eq.weapon, 1);
+    if (eq.armor) subtractFromPool(pool, eq.armor, 1);
+    eq.items.forEach(it => subtractFromPool(pool, it.key, it.qty));
+  }
+  return pool.filter(e => e.qty > 0);
+}
+
+function subtractFromPool(pool, key, qty) {
+  const entry = pool.find(e => e.key === key);
+  if (entry) entry.qty -= qty;
+}
+
+function equip(key) {
+  if (!selectedCharId) return;
+  const item = ITEMS[key];
+  if (!item) return;
+  const eq = getCharEquip(selectedCharId);
+
+  if (item.type === "weapon") {
+    if (eq.weapon) unequipWeapon();
+    eq.weapon = key;
+  } else if (item.type === "armor") {
+    if (eq.armor) unequipArmor();
+    eq.armor = key;
+  } else {
+    const existing = eq.items.find(e => e.key === key);
+    if (existing) existing.qty++;
+    else eq.items.push({ key, qty: 1 });
+  }
+
+  saveState();
+  render();
+}
+
+function unequipWeapon() {
+  if (!selectedCharId) return;
+  const eq = getCharEquip(selectedCharId);
+  eq.weapon = null;
+  saveState();
+  render();
+}
+
+function unequipArmor() {
+  if (!selectedCharId) return;
+  const eq = getCharEquip(selectedCharId);
+  eq.armor = null;
+  saveState();
+  render();
+}
+
+function unequipItem(key) {
+  if (!selectedCharId) return;
+  const eq = getCharEquip(selectedCharId);
+  const entry = eq.items.find(e => e.key === key);
+  if (entry) {
+    entry.qty--;
+    if (entry.qty <= 0) eq.items = eq.items.filter(e => e.key !== key);
+  }
+  saveState();
+  render();
+}
+
+function renderRoster() {
+  const list = document.getElementById("roster-list");
+  list.innerHTML = "";
+  const partyChars = characters.filter(c => partyIds.includes(c.id));
+  partyChars.forEach(c => {
+    const li = document.createElement("li");
+    if (c.id === selectedCharId) li.classList.add("selected");
+    li.textContent = c.name;
+    li.onclick = () => { selectedCharId = c.id; render(); };
+    list.appendChild(li);
+  });
+}
+
+function renderCharPanel() {
+  const c = characters.find(ch => ch.id === selectedCharId);
+  if (!c) {
+    document.getElementById("empty-msg").style.display = "block";
+    document.getElementById("char-display").style.display = "none";
+    return;
+  }
+  document.getElementById("empty-msg").style.display = "none";
+  document.getElementById("char-display").style.display = "block";
+
+  const eq = getCharEquip(c.id);
+
+  document.getElementById("char-ascii").textContent = c.ascii;
+  document.getElementById("char-name").textContent = c.name;
+  document.getElementById("char-details").textContent = "Lv " + (c.level || 1) + " " + (c.sex === "M" ? "Male" : "Female") + ", Age " + c.age;
+  document.getElementById("char-hp").textContent = "HP: " + c.hp + "/" + (c.maxHp || c.hp);
+  document.getElementById("char-ac").textContent = "AC: " + calcAC(c);
+
+  // Attributes
+  const statsRow = document.getElementById("stats-row");
+  statsRow.innerHTML = "";
+  for (let i = 0; i < 6; i++) {
+    const m = mod(c.stats[i]);
+    const div = document.createElement("div");
+    div.className = "mini-stat";
+    div.innerHTML = '<div class="label">' + ATTR_NAMES[i] + '</div><div class="value">' + c.stats[i] + '</div><div class="mod">' + modStr(m) + '</div>';
+    statsRow.appendChild(div);
+  }
+
+  // Weapon slot
+  const ws = document.getElementById("weapon-slot");
+  if (eq.weapon && ITEMS[eq.weapon]) {
+    ws.innerHTML = '<span class="item-name">' + ITEMS[eq.weapon].name + ' (' + ITEMS[eq.weapon].damage + ')</span>';
+    const ubtn = document.createElement("button");
+    ubtn.className = "ubtn";
+    ubtn.textContent = "U";
+    ubtn.onclick = unequipWeapon;
+    ws.appendChild(ubtn);
+  } else {
+    ws.innerHTML = '<span class="empty">-- empty --</span>';
+  }
+
+  // Armor slot
+  const as = document.getElementById("armor-slot");
+  if (eq.armor && ITEMS[eq.armor]) {
+    as.innerHTML = '<span class="item-name">' + ITEMS[eq.armor].name + ' (AC +' + ITEMS[eq.armor].ac + ')</span>';
+    const ubtn = document.createElement("button");
+    ubtn.className = "ubtn";
+    ubtn.textContent = "U";
+    ubtn.onclick = unequipArmor;
+    as.appendChild(ubtn);
+  } else {
+    as.innerHTML = '<span class="empty">-- empty --</span>';
+  }
+
+  // Character inventory (consumables/ammo)
+  const inv = document.getElementById("char-inv");
+  inv.innerHTML = "";
+  if (eq.items.length === 0) {
+    inv.innerHTML = '<li class="empty-inv">No items</li>';
+  } else {
+    eq.items.forEach(entry => {
+      const item = ITEMS[entry.key];
+      if (!item) return;
+      const li = document.createElement("li");
+      const span = document.createElement("span");
+      span.textContent = item.name + (entry.qty > 1 ? " x" + entry.qty : "");
+      const ubtn = document.createElement("button");
+      ubtn.className = "ubtn";
+      ubtn.textContent = "U";
+      ubtn.onclick = () => unequipItem(entry.key);
+      li.appendChild(span);
+      li.appendChild(ubtn);
+      inv.appendChild(li);
+    });
+  }
+}
+
+function renderItemList() {
+  const list = document.getElementById("item-list");
+  list.innerHTML = "";
+  const avail = availableItems();
+  if (avail.length === 0) {
+    list.innerHTML = '<li style="color:#555;justify-content:center;">No items available</li>';
+    return;
+  }
+  avail.forEach(entry => {
+    const item = ITEMS[entry.key];
+    if (!item) return;
+    const li = document.createElement("li");
+    const span = document.createElement("span");
+    span.textContent = item.name + (entry.qty > 1 ? " x" + entry.qty : "");
+
+    const ebtn = document.createElement("button");
+    ebtn.className = "ebtn";
+    ebtn.textContent = "E";
+    ebtn.disabled = !selectedCharId;
+    ebtn.onclick = () => equip(entry.key);
+
+    li.appendChild(span);
+    li.appendChild(ebtn);
+    list.appendChild(li);
+  });
+}
+
+function render() {
+  renderRoster();
+  renderCharPanel();
+  renderItemList();
+}
+
+document.getElementById("reset-btn").addEventListener("click", () => {
+  if (!confirm("Reset all equipment assignments? This cannot be undone.")) return;
+  equipment = {};
+  selectedCharId = null;
+  localStorage.setItem("equipment", JSON.stringify(equipment));
+  render();
+});
+
+loadState();
+var partyChars = characters.filter(c => partyIds.includes(c.id));
+if (partyChars.length) {
+  selectedCharId = partyChars[0].id;
+}
+render();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Level Up</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Courier New', monospace;
+  background: #1a1a2e;
+  color: #e0e0e0;
+  padding: 20px;
+}
+h1 {
+  text-align: center;
+  color: #c4a747;
+  margin-bottom: 20px;
+  font-size: 28px;
+}
+.container {
+  display: flex;
+  gap: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.panel {
+  background: #16213e;
+  border: 2px solid #0f3460;
+  padding: 20px;
+  border-radius: 8px;
+}
+.panel h2 {
+  color: #c4a747;
+  margin-bottom: 12px;
+  font-size: 18px;
+  border-bottom: 1px solid #0f3460;
+  padding-bottom: 8px;
+}
+.roster-panel {
+  width: 240px;
+  flex-shrink: 0;
+}
+.char-panel {
+  flex: 1;
+}
+.roster-list {
+  list-style: none;
+  max-height: 500px;
+  overflow-y: auto;
+}
+.roster-list li {
+  padding: 8px 10px;
+  cursor: pointer;
+  border-bottom: 1px solid #0f3460;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.roster-list li:hover { background: #1a1a4e; }
+.roster-list li.selected { background: #0f3460; color: #c4a747; }
+.roster-list li .pts-badge {
+  color: #c4a747;
+  font-size: 12px;
+  font-weight: bold;
+}
+.char-header {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 16px;
+}
+.ascii-art {
+  background: #111;
+  padding: 10px;
+  border: 1px solid #333;
+  white-space: pre;
+  font-size: 14px;
+  line-height: 1.2;
+  color: #adf;
+  flex-shrink: 0;
+}
+.char-info { flex: 1; }
+.char-info .name { font-size: 20px; color: #c4a747; font-weight: bold; }
+.char-info p { margin-bottom: 4px; }
+.xp-bar {
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+.xp-bar .xp-track {
+  background: #111;
+  border: 1px solid #0f3460;
+  border-radius: 4px;
+  height: 20px;
+  position: relative;
+  overflow: hidden;
+}
+.xp-bar .xp-fill {
+  background: #c4a747;
+  height: 100%;
+  transition: width 0.3s;
+}
+.xp-bar .xp-text {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 20px;
+  color: #fff;
+}
+.attr-points {
+  text-align: center;
+  font-size: 16px;
+  color: #c4a747;
+  margin-bottom: 16px;
+  padding: 8px;
+  background: #111;
+  border: 1px solid #0f3460;
+  border-radius: 4px;
+}
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.stat-box {
+  background: #111;
+  border: 1px solid #0f3460;
+  padding: 10px;
+  text-align: center;
+  border-radius: 4px;
+}
+.stat-box .label { font-size: 11px; color: #888; }
+.stat-box .value { font-size: 22px; color: #fff; }
+.stat-box .mod { font-size: 13px; color: #c4a747; }
+.stat-box .plus-btn {
+  font-family: 'Courier New', monospace;
+  background: #0f3460;
+  color: #c4a747;
+  border: 1px solid #c4a747;
+  padding: 4px 12px;
+  cursor: pointer;
+  font-size: 14px;
+  border-radius: 4px;
+  margin-top: 6px;
+}
+.stat-box .plus-btn:hover { background: #1a1a4e; }
+.stat-box .plus-btn:disabled { opacity: 0.3; cursor: default; }
+.combat-stats {
+  display: flex;
+  gap: 20px;
+  margin-top: 16px;
+}
+.combat-stat {
+  background: #111;
+  border: 1px solid #0f3460;
+  padding: 10px 20px;
+  text-align: center;
+  border-radius: 4px;
+}
+.combat-stat .label { font-size: 11px; color: #888; }
+.combat-stat .value { font-size: 22px; color: #fff; }
+.empty-pane {
+  color: #555;
+  text-align: center;
+  padding: 60px 20px;
+  font-size: 16px;
+}
+.reset-btn {
+  font-family: 'Courier New', monospace;
+  background: #8b0000;
+  color: #e0e0e0;
+  border: 1px solid #a00;
+  padding: 4px 14px;
+  cursor: pointer;
+  font-size: 13px;
+  border-radius: 4px;
+  vertical-align: middle;
+  margin-left: 12px;
+}
+.reset-btn:hover { background: #a00; }
+</style>
+</head>
+<body>
+
+<h1>-- Level Up -- <button class="reset-btn" id="reset-btn">Reset</button></h1>
+
+<div class="container">
+  <div class="panel roster-panel">
+    <h2>Party</h2>
+    <ul class="roster-list" id="roster-list"></ul>
+  </div>
+
+  <div class="panel char-panel">
+    <div class="empty-pane" id="empty-msg">Select a character to spend attribute points.</div>
+    <div id="char-display" style="display:none">
+      <div class="char-header">
+        <div class="ascii-art" id="ascii-art"></div>
+        <div class="char-info">
+          <p class="name" id="char-name"></p>
+          <p id="char-details"></p>
+          <div class="xp-bar">
+            <p id="xp-label" style="font-size:13px;margin-bottom:4px;"></p>
+            <div class="xp-track">
+              <div class="xp-fill" id="xp-fill"></div>
+              <div class="xp-text" id="xp-text"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="attr-points" id="attr-points"></div>
+      <div class="stats-grid" id="stats-grid"></div>
+      <div class="combat-stats" id="combat-stats"></div>
+    </div>
+  </div>
+</div>
+
+<script src="nav.js"></script>
+<script>
+const ATTR_NAMES = ["STR","DEX","CON","INT","WIS","CHA"];
+const ATTR_FULL = ["Strength","Dexterity","Constitution","Intelligence","Wisdom","Charisma"];
+
+let characters = [];
+let partyIds = [];
+let selectedId = null;
+
+function mod(score) { return Math.floor((score - 10) / 2); }
+function modStr(m) { return m >= 0 ? "+" + m : "" + m; }
+
+function loadState() {
+  try { characters = JSON.parse(localStorage.getItem("characters")) || []; } catch(e) { characters = []; }
+  try { partyIds = JSON.parse(localStorage.getItem("party")) || []; } catch(e) { partyIds = []; }
+  // Backfill
+  characters.forEach(c => {
+    if (!c.maxHp) c.maxHp = c.hp;
+    if (c.xp === undefined) c.xp = 0;
+    if (c.level === undefined) c.level = 1;
+    if (c.attributePoints === undefined) c.attributePoints = 0;
+  });
+}
+
+function saveCharacters() {
+  localStorage.setItem("characters", JSON.stringify(characters));
+}
+
+function renderRoster() {
+  const list = document.getElementById("roster-list");
+  list.innerHTML = "";
+  partyIds.forEach(pid => {
+    const c = characters.find(ch => ch.id === pid);
+    if (!c) return;
+    const li = document.createElement("li");
+    if (c.id === selectedId) li.classList.add("selected");
+
+    const span = document.createElement("span");
+    span.textContent = "Lv" + (c.level || 1) + " " + c.name;
+    span.onclick = () => { selectedId = c.id; render(); };
+
+    const badge = document.createElement("span");
+    badge.className = "pts-badge";
+    if ((c.attributePoints || 0) > 0) badge.textContent = "+" + c.attributePoints;
+
+    li.appendChild(span);
+    li.appendChild(badge);
+    li.onclick = () => { selectedId = c.id; render(); };
+    list.appendChild(li);
+  });
+}
+
+function renderCharPanel() {
+  const c = characters.find(ch => ch.id === selectedId);
+  if (!c) {
+    document.getElementById("empty-msg").style.display = "block";
+    document.getElementById("char-display").style.display = "none";
+    return;
+  }
+  document.getElementById("empty-msg").style.display = "none";
+  document.getElementById("char-display").style.display = "block";
+
+  document.getElementById("ascii-art").textContent = c.ascii;
+  document.getElementById("char-name").textContent = c.name;
+  document.getElementById("char-details").textContent =
+    "Level " + (c.level || 1) + " " + (c.sex === "M" ? "Male" : "Female") + ", Age " + c.age;
+
+  const needed = (c.level || 1) * 10;
+  const xp = c.xp || 0;
+  const pct = Math.min(100, Math.floor((xp / needed) * 100));
+  document.getElementById("xp-label").textContent = "XP: " + xp + " / " + needed;
+  document.getElementById("xp-fill").style.width = pct + "%";
+  document.getElementById("xp-text").textContent = xp + " / " + needed;
+
+  const pts = c.attributePoints || 0;
+  document.getElementById("attr-points").textContent = "Attribute Points: " + pts;
+
+  const grid = document.getElementById("stats-grid");
+  grid.innerHTML = "";
+  for (let i = 0; i < 6; i++) {
+    const div = document.createElement("div");
+    div.className = "stat-box";
+    const m = mod(c.stats[i]);
+    div.innerHTML =
+      '<div class="label">' + ATTR_FULL[i] + '</div>' +
+      '<div class="value">' + c.stats[i] + '</div>' +
+      '<div class="mod">(' + modStr(m) + ')</div>';
+
+    const btn = document.createElement("button");
+    btn.className = "plus-btn";
+    btn.textContent = "+";
+    btn.disabled = pts === 0;
+    const idx = i;
+    btn.onclick = () => allocateStat(idx);
+    div.appendChild(btn);
+    grid.appendChild(div);
+  }
+
+  const combat = document.getElementById("combat-stats");
+  combat.innerHTML = "";
+  const maxHp = c.maxHp || c.hp;
+  [["HP", c.hp + "/" + maxHp], ["AC", c.ac]].forEach(([label, val]) => {
+    const div = document.createElement("div");
+    div.className = "combat-stat";
+    div.innerHTML =
+      '<div class="label">' + label + '</div>' +
+      '<div class="value">' + val + '</div>';
+    combat.appendChild(div);
+  });
+}
+
+function allocateStat(statIdx) {
+  const c = characters.find(ch => ch.id === selectedId);
+  if (!c || (c.attributePoints || 0) <= 0) return;
+
+  c.stats[statIdx]++;
+  c.attributePoints--;
+
+  // Recalc AC if DEX changed
+  if (statIdx === 1) {
+    c.ac = 10 + mod(c.stats[1]);
+  }
+
+  saveCharacters();
+  render();
+}
+
+function render() {
+  renderRoster();
+  renderCharPanel();
+}
+
+document.getElementById("reset-btn").addEventListener("click", () => {
+  if (!confirm("Reset all characters' XP, level, and attribute points to defaults? (Stat changes already applied are NOT undone.)")) return;
+  characters.forEach(c => {
+    c.xp = 0;
+    c.level = 1;
+    c.attributePoints = 0;
+  });
+  saveCharacters();
+  render();
+});
+
+loadState();
+render();
+if (partyIds.length) {
+  const firstChar = characters.find(ch => ch.id === partyIds[0]);
+  if (firstChar) {
+    selectedId = firstChar.id;
+    render();
+  }
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Adventure Editor</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Courier New', monospace;
+  background: #1a1a2e;
+  color: #e0e0e0;
+  padding: 20px;
+}
+h1 {
+  text-align: center;
+  color: #c4a747;
+  margin-bottom: 20px;
+  font-size: 28px;
+}
+.container {
+  display: flex;
+  gap: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.panel {
+  background: #16213e;
+  border: 2px solid #0f3460;
+  padding: 20px;
+  border-radius: 8px;
+}
+.panel h2 {
+  color: #c4a747;
+  margin-bottom: 12px;
+  font-size: 18px;
+  border-bottom: 1px solid #0f3460;
+  padding-bottom: 8px;
+}
+.adv-list-panel {
+  width: 240px;
+  flex-shrink: 0;
+}
+.adv-panel {
+  width: 340px;
+  flex-shrink: 0;
+}
+.enc-panel {
+  flex: 1;
+}
+.adv-list {
+  list-style: none;
+  max-height: 460px;
+  overflow-y: auto;
+}
+.adv-list li {
+  padding: 8px 10px;
+  cursor: pointer;
+  border-bottom: 1px solid #0f3460;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.adv-list li:hover { background: #1a1a4e; }
+.adv-list li.selected { background: #0f3460; color: #c4a747; }
+.adv-list li .delete-btn {
+  background: #8b0000;
+  color: #e0e0e0;
+  border: none;
+  font-family: 'Courier New', monospace;
+  cursor: pointer;
+  padding: 2px 6px;
+  font-size: 12px;
+  border-radius: 3px;
+}
+.adv-list li .delete-btn:hover { background: #a00; }
+button.action {
+  font-family: 'Courier New', monospace;
+  background: #0f3460;
+  color: #c4a747;
+  border: 2px solid #c4a747;
+  padding: 10px 16px;
+  cursor: pointer;
+  font-size: 14px;
+  border-radius: 4px;
+  margin-top: 12px;
+  width: 100%;
+}
+button.action:hover { background: #1a1a4e; }
+.field { margin-bottom: 12px; }
+.field label {
+  display: block;
+  font-size: 11px;
+  color: #888;
+  margin-bottom: 4px;
+}
+.field input, .field textarea, .field select {
+  font-family: 'Courier New', monospace;
+  background: #111;
+  color: #e0e0e0;
+  border: 1px solid #0f3460;
+  padding: 6px 8px;
+  width: 100%;
+  border-radius: 3px;
+  font-size: 13px;
+}
+.field textarea { resize: vertical; min-height: 50px; }
+.enc-list {
+  list-style: none;
+  max-height: 280px;
+  overflow-y: auto;
+  margin-bottom: 8px;
+}
+.enc-list li {
+  padding: 8px 10px;
+  cursor: pointer;
+  border-bottom: 1px solid #0f3460;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+.enc-list li:hover { background: #1a1a4e; }
+.enc-list li.selected { background: #0f3460; color: #c4a747; }
+.enc-list li .controls {
+  display: flex;
+  gap: 4px;
+}
+.enc-list li .controls button {
+  background: #0f3460;
+  color: #c4a747;
+  border: 1px solid #c4a747;
+  font-family: 'Courier New', monospace;
+  cursor: pointer;
+  padding: 1px 6px;
+  font-size: 11px;
+  border-radius: 3px;
+}
+.enc-list li .controls button:hover { background: #1a1a4e; }
+.enc-list li .controls .del {
+  background: #8b0000;
+  color: #e0e0e0;
+  border-color: #8b0000;
+}
+.enc-list li .controls .del:hover { background: #a00; }
+.monster-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+.monster-row .qty {
+  width: 40px;
+  text-align: center;
+  font-family: 'Courier New', monospace;
+  background: #111;
+  color: #e0e0e0;
+  border: 1px solid #0f3460;
+  padding: 4px;
+  border-radius: 3px;
+  font-size: 13px;
+}
+.monster-row .name { flex: 1; }
+.monster-row .info { color: #888; font-size: 11px; }
+.monster-row .remove-btn {
+  background: #8b0000;
+  color: #e0e0e0;
+  border: none;
+  font-family: 'Courier New', monospace;
+  cursor: pointer;
+  padding: 2px 6px;
+  font-size: 11px;
+  border-radius: 3px;
+}
+.monster-row .remove-btn:hover { background: #a00; }
+.add-monster {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.add-monster select {
+  font-family: 'Courier New', monospace;
+  background: #111;
+  color: #e0e0e0;
+  border: 1px solid #0f3460;
+  padding: 4px 6px;
+  border-radius: 3px;
+  font-size: 13px;
+  flex: 1;
+}
+.add-monster button {
+  font-family: 'Courier New', monospace;
+  background: #0f3460;
+  color: #c4a747;
+  border: 1px solid #c4a747;
+  padding: 4px 10px;
+  cursor: pointer;
+  font-size: 13px;
+  border-radius: 3px;
+}
+.add-monster button:hover { background: #1a1a4e; }
+.empty-pane {
+  color: #555;
+  text-align: center;
+  padding: 60px 20px;
+  font-size: 16px;
+}
+.reset-btn {
+  font-family: 'Courier New', monospace;
+  background: #8b0000;
+  color: #e0e0e0;
+  border: 1px solid #a00;
+  padding: 4px 14px;
+  cursor: pointer;
+  font-size: 13px;
+  border-radius: 4px;
+  vertical-align: middle;
+  margin-left: 12px;
+}
+.reset-btn:hover { background: #a00; }
+.section-label {
+  font-size: 11px;
+  color: #888;
+  margin-bottom: 6px;
+  margin-top: 12px;
+}
+</style>
+</head>
+<body>
+
+<h1>-- Adventure Editor -- <button class="reset-btn" id="reset-btn">Reset</button></h1>
+
+<div class="container">
+  <div class="panel adv-list-panel">
+    <h2>Adventures</h2>
+    <ul class="adv-list" id="adv-list"></ul>
+    <button class="action" id="new-adv-btn">+ New Adventure</button>
+  </div>
+
+  <div class="panel adv-panel">
+    <div class="empty-pane" id="adv-empty">Select or create an adventure.</div>
+    <div id="adv-display" style="display:none">
+      <div class="field">
+        <label>NAME</label>
+        <input type="text" id="adv-name" placeholder="Adventure name...">
+      </div>
+      <div class="field">
+        <label>DESCRIPTION</label>
+        <textarea id="adv-desc" placeholder="Adventure description..."></textarea>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <div class="field" style="flex:1">
+          <label>MAP X</label>
+          <input type="number" id="adv-x" min="0" value="0">
+        </div>
+        <div class="field" style="flex:1">
+          <label>MAP Y</label>
+          <input type="number" id="adv-y" min="0" value="0">
+        </div>
+      </div>
+      <div class="section-label">ENCOUNTERS</div>
+      <ul class="enc-list" id="enc-list"></ul>
+      <button class="action" id="add-enc-btn">+ Add Encounter</button>
+    </div>
+  </div>
+
+  <div class="panel enc-panel">
+    <div class="empty-pane" id="enc-empty">Select an encounter to edit.</div>
+    <div id="enc-display" style="display:none">
+      <h2 id="enc-title">Encounter</h2>
+      <div class="field">
+        <label>DESCRIPTION</label>
+        <textarea id="enc-desc" placeholder="Encounter description..."></textarea>
+      </div>
+      <div class="field">
+        <label>GOLD REWARD</label>
+        <input type="number" id="enc-reward" min="0" value="0">
+      </div>
+      <div class="section-label">MONSTERS</div>
+      <div id="monster-list"></div>
+      <div class="add-monster">
+        <select id="monster-select"></select>
+        <button id="add-monster-btn">+ Add</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="nav.js"></script>
+<script>
+function getDefaultMonsters() {
+  return {
+    giant_rat: { name: "Giant Rat", hp: "1d4", dmg: "1d2", ac: 10, atk: 0, poison: false, xp: 5, usesWeapon: false, weapons: null, ascii: "" },
+    giant_spider: { name: "Giant Spider", hp: "1d4", dmg: "1d2", ac: 12, atk: 1, poison: true, xp: 10, usesWeapon: false, weapons: null, ascii: "" },
+    giant_frog: { name: "Giant Frog", hp: "1d6", dmg: "1d4", ac: 12, atk: 1, poison: false, xp: 10, usesWeapon: false, weapons: null, ascii: "" },
+    goblin: { name: "Goblin", hp: "1d6", dmg: "by weapon", ac: 13, atk: 2, poison: false, xp: 15, usesWeapon: true, weapons: { dagger: "1d4", spear: "1d6", bow: "1d6" }, ascii: "" },
+    troll: { name: "Troll", hp: "3d6", dmg: "2d4", ac: 14, atk: 3, poison: false, xp: 50, usesWeapon: false, weapons: null, ascii: "" },
+  };
+}
+
+function loadMonsters() {
+  var saved = localStorage.getItem("monsters");
+  if (saved) {
+    try { return JSON.parse(saved); } catch(e) {}
+  }
+  var defaults = getDefaultMonsters();
+  localStorage.setItem("monsters", JSON.stringify(defaults));
+  return defaults;
+}
+
+const MONSTERS = loadMonsters();
+
+let adventures = [];
+let selectedAdvId = null;
+let selectedEncIdx = null;
+
+function genId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+function load() {
+  try { adventures = JSON.parse(localStorage.getItem("adventures")) || []; } catch(e) { adventures = []; }
+}
+
+function save() {
+  localStorage.setItem("adventures", JSON.stringify(adventures));
+}
+
+function getAdv() {
+  return adventures.find(a => a.id === selectedAdvId) || null;
+}
+
+function getEnc() {
+  const adv = getAdv();
+  if (!adv || selectedEncIdx === null || !adv.encounters[selectedEncIdx]) return null;
+  return adv.encounters[selectedEncIdx];
+}
+
+// Adventure list
+function renderAdvList() {
+  const list = document.getElementById("adv-list");
+  list.innerHTML = "";
+  adventures.forEach(a => {
+    const li = document.createElement("li");
+    if (a.id === selectedAdvId) li.classList.add("selected");
+
+    const span = document.createElement("span");
+    span.textContent = a.name || "(unnamed)";
+    span.onclick = () => { selectedAdvId = a.id; selectedEncIdx = null; render(); };
+
+    const del = document.createElement("button");
+    del.className = "delete-btn";
+    del.textContent = "X";
+    del.onclick = (e) => {
+      e.stopPropagation();
+      adventures = adventures.filter(x => x.id !== a.id);
+      if (selectedAdvId === a.id) { selectedAdvId = null; selectedEncIdx = null; }
+      save();
+      render();
+    };
+
+    li.appendChild(span);
+    li.appendChild(del);
+    list.appendChild(li);
+  });
+}
+
+// Adventure detail
+function renderAdvPanel() {
+  const adv = getAdv();
+  if (!adv) {
+    document.getElementById("adv-empty").style.display = "block";
+    document.getElementById("adv-display").style.display = "none";
+    return;
+  }
+  document.getElementById("adv-empty").style.display = "none";
+  document.getElementById("adv-display").style.display = "block";
+
+  document.getElementById("adv-name").value = adv.name;
+  document.getElementById("adv-desc").value = adv.description;
+  document.getElementById("adv-x").value = adv.x || 0;
+  document.getElementById("adv-y").value = adv.y || 0;
+
+  const list = document.getElementById("enc-list");
+  list.innerHTML = "";
+  adv.encounters.forEach((enc, idx) => {
+    const li = document.createElement("li");
+    if (idx === selectedEncIdx) li.classList.add("selected");
+
+    const span = document.createElement("span");
+    const monsterCount = enc.monsters.reduce((sum, m) => sum + m.qty, 0);
+    span.textContent = (idx + 1) + ". " + (enc.description || monsterCount + " monster" + (monsterCount !== 1 ? "s" : "") + ", " + enc.reward + "g");
+    span.onclick = () => { selectedEncIdx = idx; render(); };
+
+    const controls = document.createElement("span");
+    controls.className = "controls";
+
+    if (idx > 0) {
+      const up = document.createElement("button");
+      up.textContent = "\u2191";
+      up.onclick = (e) => {
+        e.stopPropagation();
+        [adv.encounters[idx - 1], adv.encounters[idx]] = [adv.encounters[idx], adv.encounters[idx - 1]];
+        if (selectedEncIdx === idx) selectedEncIdx = idx - 1;
+        else if (selectedEncIdx === idx - 1) selectedEncIdx = idx;
+        save(); render();
+      };
+      controls.appendChild(up);
+    }
+    if (idx < adv.encounters.length - 1) {
+      const down = document.createElement("button");
+      down.textContent = "\u2193";
+      down.onclick = (e) => {
+        e.stopPropagation();
+        [adv.encounters[idx], adv.encounters[idx + 1]] = [adv.encounters[idx + 1], adv.encounters[idx]];
+        if (selectedEncIdx === idx) selectedEncIdx = idx + 1;
+        else if (selectedEncIdx === idx + 1) selectedEncIdx = idx;
+        save(); render();
+      };
+      controls.appendChild(down);
+    }
+
+    const del = document.createElement("button");
+    del.className = "del";
+    del.textContent = "X";
+    del.onclick = (e) => {
+      e.stopPropagation();
+      adv.encounters.splice(idx, 1);
+      if (selectedEncIdx === idx) selectedEncIdx = null;
+      else if (selectedEncIdx !== null && selectedEncIdx > idx) selectedEncIdx--;
+      save(); render();
+    };
+    controls.appendChild(del);
+
+    li.appendChild(span);
+    li.appendChild(controls);
+    list.appendChild(li);
+  });
+}
+
+// Encounter editor
+function renderEncPanel() {
+  const enc = getEnc();
+  if (!enc) {
+    document.getElementById("enc-empty").style.display = "block";
+    document.getElementById("enc-display").style.display = "none";
+    return;
+  }
+  document.getElementById("enc-empty").style.display = "none";
+  document.getElementById("enc-display").style.display = "block";
+
+  document.getElementById("enc-title").textContent = "Encounter " + (selectedEncIdx + 1);
+  document.getElementById("enc-desc").value = enc.description;
+  document.getElementById("enc-reward").value = enc.reward;
+
+  const ml = document.getElementById("monster-list");
+  ml.innerHTML = "";
+  enc.monsters.forEach((m, idx) => {
+    const mon = MONSTERS[m.key];
+    if (!mon) return;
+    const row = document.createElement("div");
+    row.className = "monster-row";
+
+    const qty = document.createElement("input");
+    qty.className = "qty";
+    qty.type = "number";
+    qty.min = 1;
+    qty.value = m.qty;
+    qty.onchange = () => {
+      m.qty = Math.max(1, parseInt(qty.value) || 1);
+      save(); renderAdvPanel();
+    };
+
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = mon.name;
+
+    const info = document.createElement("span");
+    info.className = "info";
+    info.textContent = "HP:" + mon.hp + " AC:" + mon.ac + " DMG:" + mon.dmg;
+
+    const rem = document.createElement("button");
+    rem.className = "remove-btn";
+    rem.textContent = "X";
+    rem.onclick = () => {
+      enc.monsters.splice(idx, 1);
+      save(); render();
+    };
+
+    row.appendChild(qty);
+    row.appendChild(name);
+    row.appendChild(info);
+    row.appendChild(rem);
+    ml.appendChild(row);
+
+    // Weapon selector for weapon-using monsters
+    if (MONSTERS[m.key] && MONSTERS[m.key].usesWeapon && MONSTERS[m.key].weapons) {
+      const wepRow = document.createElement("div");
+      wepRow.style.cssText = "margin-left:48px;margin-bottom:6px;font-size:12px;";
+      const wepLabel = document.createElement("span");
+      wepLabel.textContent = "Weapon: ";
+      wepLabel.style.color = "#888";
+      const wepSel = document.createElement("select");
+      wepSel.style.cssText = "font-family:'Courier New',monospace;background:#111;color:#e0e0e0;border:1px solid #0f3460;padding:2px 4px;border-radius:3px;font-size:12px;";
+      Object.keys(MONSTERS[m.key].weapons).forEach(w => {
+        const opt = document.createElement("option");
+        opt.value = w;
+        opt.textContent = w.charAt(0).toUpperCase() + w.slice(1);
+        if (m.weapon === w) opt.selected = true;
+        wepSel.appendChild(opt);
+      });
+      wepSel.onchange = () => { m.weapon = wepSel.value; save(); };
+      wepRow.appendChild(wepLabel);
+      wepRow.appendChild(wepSel);
+      ml.appendChild(wepRow);
+    }
+  });
+
+  // Populate monster select
+  const sel = document.getElementById("monster-select");
+  sel.innerHTML = "";
+  Object.keys(MONSTERS).forEach(key => {
+    const opt = document.createElement("option");
+    opt.value = key;
+    opt.textContent = MONSTERS[key].name;
+    sel.appendChild(opt);
+  });
+}
+
+function render() {
+  renderAdvList();
+  renderAdvPanel();
+  renderEncPanel();
+}
+
+// New adventure
+document.getElementById("new-adv-btn").addEventListener("click", () => {
+  const adv = { id: genId(), name: "New Adventure", description: "", x: 0, y: 0, encounters: [] };
+  adventures.push(adv);
+  selectedAdvId = adv.id;
+  selectedEncIdx = null;
+  save(); render();
+  document.getElementById("adv-name").focus();
+});
+
+// Add encounter
+document.getElementById("add-enc-btn").addEventListener("click", () => {
+  const adv = getAdv();
+  if (!adv) return;
+  adv.encounters.push({ description: "", monsters: [], reward: 10 });
+  selectedEncIdx = adv.encounters.length - 1;
+  save(); render();
+});
+
+// Add monster to encounter
+document.getElementById("add-monster-btn").addEventListener("click", () => {
+  const enc = getEnc();
+  if (!enc) return;
+  const key = document.getElementById("monster-select").value;
+  const existing = enc.monsters.find(m => m.key === key);
+  if (existing) {
+    existing.qty++;
+  } else {
+    const entry = { key, qty: 1 };
+    if (MONSTERS[key] && MONSTERS[key].usesWeapon && MONSTERS[key].weapons) {
+      entry.weapon = Object.keys(MONSTERS[key].weapons)[0] || "dagger";
+    }
+    enc.monsters.push(entry);
+  }
+  save(); render();
+});
+
+// Auto-save adventure name/desc on change
+document.getElementById("adv-name").addEventListener("input", () => {
+  const adv = getAdv();
+  if (adv) { adv.name = document.getElementById("adv-name").value; save(); renderAdvList(); }
+});
+document.getElementById("adv-desc").addEventListener("input", () => {
+  const adv = getAdv();
+  if (adv) { adv.description = document.getElementById("adv-desc").value; save(); }
+});
+document.getElementById("adv-x").addEventListener("input", () => {
+  const adv = getAdv();
+  if (adv) { adv.x = parseInt(document.getElementById("adv-x").value) || 0; save(); }
+});
+document.getElementById("adv-y").addEventListener("input", () => {
+  const adv = getAdv();
+  if (adv) { adv.y = parseInt(document.getElementById("adv-y").value) || 0; save(); }
+});
+
+// Auto-save encounter desc/reward on change
+document.getElementById("enc-desc").addEventListener("input", () => {
+  const enc = getEnc();
+  if (enc) { enc.description = document.getElementById("enc-desc").value; save(); renderAdvPanel(); }
+});
+document.getElementById("enc-reward").addEventListener("input", () => {
+  const enc = getEnc();
+  if (enc) { enc.reward = Math.max(0, parseInt(document.getElementById("enc-reward").value) || 0); save(); renderAdvPanel(); }
+});
+
+document.getElementById("reset-btn").addEventListener("click", () => {
+  if (!confirm("Reset all adventures? This cannot be undone.")) return;
+  adventures = [];
+  selectedAdvId = null;
+  selectedEncIdx = null;
+  localStorage.removeItem("adventures");
+  render();
+});
+
+load();
+render();
+</script>
+
+</body>
+</html>

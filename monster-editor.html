@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monster Editor</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Courier New', monospace;
+  background: #1a1a2e;
+  color: #e0e0e0;
+  padding: 20px;
+}
+h1 {
+  text-align: center;
+  color: #c4a747;
+  margin-bottom: 20px;
+  font-size: 28px;
+}
+.container {
+  display: flex;
+  gap: 20px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+.panel {
+  background: #16213e;
+  border: 2px solid #0f3460;
+  padding: 20px;
+  border-radius: 8px;
+}
+.panel h2 {
+  color: #c4a747;
+  margin-bottom: 12px;
+  font-size: 18px;
+  border-bottom: 1px solid #0f3460;
+  padding-bottom: 8px;
+}
+.list-panel {
+  width: 240px;
+  flex-shrink: 0;
+}
+.editor-panel {
+  width: 380px;
+  flex-shrink: 0;
+}
+.preview-panel {
+  flex: 1;
+}
+.monster-list {
+  list-style: none;
+  max-height: 500px;
+  overflow-y: auto;
+}
+.monster-list li {
+  padding: 8px 10px;
+  cursor: pointer;
+  border-bottom: 1px solid #0f3460;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.monster-list li:hover { background: #1a1a4e; }
+.monster-list li.selected { background: #0f3460; color: #c4a747; }
+.monster-list li .delete-btn {
+  background: #8b0000;
+  color: #e0e0e0;
+  border: none;
+  font-family: 'Courier New', monospace;
+  cursor: pointer;
+  padding: 2px 6px;
+  font-size: 12px;
+  border-radius: 3px;
+}
+.monster-list li .delete-btn:hover { background: #a00; }
+button.action {
+  font-family: 'Courier New', monospace;
+  background: #0f3460;
+  color: #c4a747;
+  border: 2px solid #c4a747;
+  padding: 10px 16px;
+  cursor: pointer;
+  font-size: 14px;
+  border-radius: 4px;
+  margin-top: 12px;
+  width: 100%;
+}
+button.action:hover { background: #1a1a4e; }
+.field { margin-bottom: 12px; }
+.field label {
+  display: block;
+  font-size: 11px;
+  color: #888;
+  margin-bottom: 4px;
+}
+.field input, .field textarea, .field select {
+  font-family: 'Courier New', monospace;
+  background: #111;
+  color: #e0e0e0;
+  border: 1px solid #0f3460;
+  padding: 6px 8px;
+  width: 100%;
+  border-radius: 3px;
+  font-size: 13px;
+}
+.field textarea { resize: vertical; min-height: 50px; }
+.field input[type="checkbox"] {
+  width: auto;
+  margin-right: 6px;
+}
+.checkbox-field {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.checkbox-field label {
+  font-size: 13px;
+  color: #e0e0e0;
+  cursor: pointer;
+}
+.weapon-editor {
+  background: #111;
+  border: 1px solid #0f3460;
+  padding: 10px;
+  border-radius: 4px;
+  margin-bottom: 12px;
+}
+.weapon-editor .section-label {
+  font-size: 11px;
+  color: #888;
+  margin-bottom: 6px;
+}
+.weapon-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+.weapon-row input {
+  font-family: 'Courier New', monospace;
+  background: #1a1a2e;
+  color: #e0e0e0;
+  border: 1px solid #0f3460;
+  padding: 4px 6px;
+  border-radius: 3px;
+  font-size: 13px;
+}
+.weapon-row input.wep-name { width: 100px; }
+.weapon-row input.wep-dice { width: 70px; }
+.weapon-row .remove-btn {
+  background: #8b0000;
+  color: #e0e0e0;
+  border: none;
+  font-family: 'Courier New', monospace;
+  cursor: pointer;
+  padding: 2px 6px;
+  font-size: 11px;
+  border-radius: 3px;
+}
+.weapon-row .remove-btn:hover { background: #a00; }
+.add-weapon-btn {
+  font-family: 'Courier New', monospace;
+  background: #0f3460;
+  color: #c4a747;
+  border: 1px solid #c4a747;
+  padding: 3px 10px;
+  cursor: pointer;
+  font-size: 12px;
+  border-radius: 3px;
+  margin-top: 6px;
+}
+.add-weapon-btn:hover { background: #1a1a4e; }
+.ascii-art {
+  background: #111;
+  padding: 10px;
+  border: 1px solid #333;
+  white-space: pre;
+  font-size: 14px;
+  line-height: 1.2;
+  color: #adf;
+  margin-bottom: 12px;
+}
+.preview-stats p {
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+.preview-stats .label { color: #888; }
+.preview-stats .val { color: #fff; }
+.empty-pane {
+  color: #555;
+  text-align: center;
+  padding: 60px 20px;
+  font-size: 16px;
+}
+.reset-btn {
+  font-family: 'Courier New', monospace;
+  background: #8b0000;
+  color: #e0e0e0;
+  border: 1px solid #a00;
+  padding: 4px 14px;
+  cursor: pointer;
+  font-size: 13px;
+  border-radius: 4px;
+  vertical-align: middle;
+  margin-left: 12px;
+}
+.reset-btn:hover { background: #a00; }
+</style>
+</head>
+<body>
+
+<h1>-- Monster Editor -- <button class="reset-btn" id="reset-btn">Reset</button></h1>
+
+<div class="container">
+  <div class="panel list-panel">
+    <h2>Monsters</h2>
+    <ul class="monster-list" id="monster-list"></ul>
+    <button class="action" id="new-monster-btn">+ New Monster</button>
+  </div>
+
+  <div class="panel editor-panel">
+    <div class="empty-pane" id="editor-empty">Select or create a monster.</div>
+    <div id="editor-display" style="display:none">
+      <div class="field">
+        <label>NAME</label>
+        <input type="text" id="mon-name" placeholder="Monster name...">
+      </div>
+      <div class="field">
+        <label>HP DICE</label>
+        <input type="text" id="mon-hp" placeholder="e.g. 1d6">
+      </div>
+      <div class="field">
+        <label>DAMAGE DICE</label>
+        <input type="text" id="mon-dmg" placeholder="e.g. 1d4">
+      </div>
+      <div style="display:flex;gap:10px;">
+        <div class="field" style="flex:1">
+          <label>AC</label>
+          <input type="number" id="mon-ac" min="0" value="10">
+        </div>
+        <div class="field" style="flex:1">
+          <label>ATTACK BONUS</label>
+          <input type="number" id="mon-atk" min="0" value="0">
+        </div>
+      </div>
+      <div class="field">
+        <label>XP VALUE</label>
+        <input type="number" id="mon-xp" min="0" value="5">
+      </div>
+      <div class="checkbox-field">
+        <input type="checkbox" id="mon-poison">
+        <label for="mon-poison">Poison</label>
+      </div>
+      <div class="checkbox-field">
+        <input type="checkbox" id="mon-uses-weapon">
+        <label for="mon-uses-weapon">Uses Weapon</label>
+      </div>
+      <div id="weapon-editor-container" style="display:none">
+        <div class="weapon-editor">
+          <div class="section-label">WEAPONS</div>
+          <div id="weapon-list"></div>
+          <button class="add-weapon-btn" id="add-weapon-btn">+ Add Weapon</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>ASCII ART</label>
+        <textarea id="mon-ascii" style="min-height:120px;font-size:12px;line-height:1.2;" placeholder="ASCII art..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel preview-panel">
+    <h2>Preview</h2>
+    <div class="empty-pane" id="preview-empty">Select a monster to preview.</div>
+    <div id="preview-display" style="display:none">
+      <div class="ascii-art" id="preview-ascii"></div>
+      <div class="preview-stats" id="preview-stats"></div>
+    </div>
+  </div>
+</div>
+
+<script src="nav.js"></script>
+<script>
+function getDefaultMonsters() {
+  return {
+    giant_rat: {
+      name: "Giant Rat",
+      hp: "1d4",
+      dmg: "1d2",
+      ac: 10,
+      atk: 0,
+      poison: false,
+      xp: 5,
+      usesWeapon: false,
+      weapons: null,
+      ascii: [
+        "        ,     ",
+        "   (\\,/)      ",
+        "    oo   '''// ",
+        "  ,/_;~,      ",
+        "  \"'   \"      ",
+      ].join("\n"),
+    },
+    giant_spider: {
+      name: "Giant Spider",
+      hp: "1d4",
+      dmg: "1d2",
+      ac: 12,
+      atk: 1,
+      poison: true,
+      xp: 10,
+      usesWeapon: false,
+      weapons: null,
+      ascii: [
+        " \\  . .  /    ",
+        "  \\|o o|/     ",
+        " --VVVVV--    ",
+        "  /|   |\\     ",
+        " / |   | \\    ",
+      ].join("\n"),
+    },
+    giant_frog: {
+      name: "Giant Frog",
+      hp: "1d6",
+      dmg: "1d4",
+      ac: 12,
+      atk: 1,
+      poison: false,
+      xp: 10,
+      usesWeapon: false,
+      weapons: null,
+      ascii: [
+        "    @..@       ",
+        "   (----)      ",
+        "  ( >  < )     ",
+        "   ^    ^      ",
+        "  \"\"    \"\"     ",
+      ].join("\n"),
+    },
+    goblin: {
+      name: "Goblin",
+      hp: "1d6",
+      dmg: "by weapon",
+      ac: 13,
+      atk: 2,
+      poison: false,
+      xp: 15,
+      usesWeapon: true,
+      weapons: { dagger: "1d4", spear: "1d6", bow: "1d6" },
+      ascii: [
+        "    /\\  /\\     ",
+        "   ( o  o )    ",
+        "    \\ -- /     ",
+        "    /|  |\\     ",
+        "   / |  | \\    ",
+      ].join("\n"),
+    },
+    troll: {
+      name: "Troll",
+      hp: "3d6",
+      dmg: "2d4",
+      ac: 14,
+      atk: 3,
+      poison: false,
+      xp: 50,
+      usesWeapon: false,
+      weapons: null,
+      ascii: [
+        "    _____      ",
+        "   / o o \\     ",
+        "  |  ===  |    ",
+        "  | \\   / |    ",
+        " /|  | |  |\\   ",
+        "/ |  |_|  | \\  ",
+        "  |_______|    ",
+        "   |  | |  |   ",
+      ].join("\n"),
+    },
+  };
+}
+
+function makeKey(name) {
+  return name.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+}
+
+let monsters = {};
+let selectedKey = null;
+
+function loadMonsters() {
+  const saved = localStorage.getItem("monsters");
+  if (saved) {
+    try { monsters = JSON.parse(saved); } catch(e) { monsters = {}; }
+  }
+  if (!saved || Object.keys(monsters).length === 0) {
+    monsters = getDefaultMonsters();
+    saveMonsters();
+  }
+}
+
+function saveMonsters() {
+  localStorage.setItem("monsters", JSON.stringify(monsters));
+}
+
+function renderList() {
+  const list = document.getElementById("monster-list");
+  list.innerHTML = "";
+  Object.keys(monsters).forEach(key => {
+    const m = monsters[key];
+    const li = document.createElement("li");
+    if (key === selectedKey) li.classList.add("selected");
+
+    const span = document.createElement("span");
+    span.textContent = m.name;
+    span.onclick = () => { selectedKey = key; render(); };
+
+    const del = document.createElement("button");
+    del.className = "delete-btn";
+    del.textContent = "X";
+    del.onclick = (e) => {
+      e.stopPropagation();
+      delete monsters[key];
+      if (selectedKey === key) selectedKey = null;
+      saveMonsters();
+      render();
+    };
+
+    li.appendChild(span);
+    li.appendChild(del);
+    list.appendChild(li);
+  });
+}
+
+function renderEditor() {
+  if (!selectedKey || !monsters[selectedKey]) {
+    document.getElementById("editor-empty").style.display = "block";
+    document.getElementById("editor-display").style.display = "none";
+    return;
+  }
+  document.getElementById("editor-empty").style.display = "none";
+  document.getElementById("editor-display").style.display = "block";
+
+  const m = monsters[selectedKey];
+  document.getElementById("mon-name").value = m.name;
+  document.getElementById("mon-hp").value = m.hp;
+  document.getElementById("mon-dmg").value = m.dmg;
+  document.getElementById("mon-ac").value = m.ac;
+  document.getElementById("mon-atk").value = m.atk;
+  document.getElementById("mon-xp").value = m.xp;
+  document.getElementById("mon-poison").checked = !!m.poison;
+  document.getElementById("mon-uses-weapon").checked = !!m.usesWeapon;
+  document.getElementById("mon-ascii").value = m.ascii || "";
+
+  const wepContainer = document.getElementById("weapon-editor-container");
+  wepContainer.style.display = m.usesWeapon ? "block" : "none";
+
+  if (m.usesWeapon) {
+    renderWeapons();
+  }
+}
+
+function renderWeapons() {
+  const m = monsters[selectedKey];
+  if (!m) return;
+  const weapons = m.weapons || {};
+  const list = document.getElementById("weapon-list");
+  list.innerHTML = "";
+
+  Object.keys(weapons).forEach(wName => {
+    const row = document.createElement("div");
+    row.className = "weapon-row";
+
+    const nameInput = document.createElement("input");
+    nameInput.className = "wep-name";
+    nameInput.value = wName;
+    nameInput.placeholder = "name";
+    nameInput.onchange = () => {
+      const newName = nameInput.value.trim().toLowerCase();
+      if (newName && newName !== wName) {
+        const dice = weapons[wName];
+        delete weapons[wName];
+        weapons[newName] = dice;
+        saveMonsters();
+        renderWeapons();
+      }
+    };
+
+    const diceInput = document.createElement("input");
+    diceInput.className = "wep-dice";
+    diceInput.value = weapons[wName];
+    diceInput.placeholder = "1d4";
+    diceInput.onchange = () => {
+      weapons[wName] = diceInput.value.trim();
+      saveMonsters();
+    };
+
+    const rem = document.createElement("button");
+    rem.className = "remove-btn";
+    rem.textContent = "X";
+    rem.onclick = () => {
+      delete weapons[wName];
+      saveMonsters();
+      renderWeapons();
+    };
+
+    row.appendChild(nameInput);
+    row.appendChild(diceInput);
+    row.appendChild(rem);
+    list.appendChild(row);
+  });
+}
+
+function renderPreview() {
+  if (!selectedKey || !monsters[selectedKey]) {
+    document.getElementById("preview-empty").style.display = "block";
+    document.getElementById("preview-display").style.display = "none";
+    return;
+  }
+  document.getElementById("preview-empty").style.display = "none";
+  document.getElementById("preview-display").style.display = "block";
+
+  const m = monsters[selectedKey];
+  document.getElementById("preview-ascii").textContent = m.ascii || "???";
+
+  let html = '';
+  html += '<p><span class="label">Name:</span> <span class="val">' + m.name + '</span></p>';
+  html += '<p><span class="label">HP:</span> <span class="val">' + m.hp + '</span></p>';
+  html += '<p><span class="label">Damage:</span> <span class="val">' + m.dmg + '</span></p>';
+  html += '<p><span class="label">AC:</span> <span class="val">' + m.ac + '</span></p>';
+  html += '<p><span class="label">Atk Bonus:</span> <span class="val">+' + m.atk + '</span></p>';
+  html += '<p><span class="label">XP:</span> <span class="val">' + m.xp + '</span></p>';
+  if (m.poison) html += '<p><span class="val" style="color:#50c878">POISON</span></p>';
+  if (m.usesWeapon && m.weapons) {
+    html += '<p><span class="label">Weapons:</span></p>';
+    Object.keys(m.weapons).forEach(w => {
+      html += '<p style="margin-left:12px"><span class="val">' + w + ' (' + m.weapons[w] + ')</span></p>';
+    });
+  }
+  document.getElementById("preview-stats").innerHTML = html;
+}
+
+function render() {
+  renderList();
+  renderEditor();
+  renderPreview();
+}
+
+function autoSaveField(fieldId, prop, parser) {
+  document.getElementById(fieldId).addEventListener("input", () => {
+    if (!selectedKey || !monsters[selectedKey]) return;
+    const val = document.getElementById(fieldId).value;
+    monsters[selectedKey][prop] = parser ? parser(val) : val;
+
+    // Handle name change: re-key the monster
+    if (prop === "name") {
+      const newKey = makeKey(val);
+      if (newKey && newKey !== selectedKey && !monsters[newKey]) {
+        monsters[newKey] = monsters[selectedKey];
+        delete monsters[selectedKey];
+        selectedKey = newKey;
+        renderList();
+      }
+    }
+
+    saveMonsters();
+    renderPreview();
+  });
+}
+
+autoSaveField("mon-name", "name");
+autoSaveField("mon-hp", "hp");
+autoSaveField("mon-dmg", "dmg");
+autoSaveField("mon-ac", "ac", v => parseInt(v) || 0);
+autoSaveField("mon-atk", "atk", v => parseInt(v) || 0);
+autoSaveField("mon-xp", "xp", v => parseInt(v) || 0);
+autoSaveField("mon-ascii", "ascii");
+
+document.getElementById("mon-poison").addEventListener("change", () => {
+  if (!selectedKey || !monsters[selectedKey]) return;
+  monsters[selectedKey].poison = document.getElementById("mon-poison").checked;
+  saveMonsters();
+  renderPreview();
+});
+
+document.getElementById("mon-uses-weapon").addEventListener("change", () => {
+  if (!selectedKey || !monsters[selectedKey]) return;
+  const checked = document.getElementById("mon-uses-weapon").checked;
+  monsters[selectedKey].usesWeapon = checked;
+  if (checked && !monsters[selectedKey].weapons) {
+    monsters[selectedKey].weapons = {};
+  }
+  saveMonsters();
+  document.getElementById("weapon-editor-container").style.display = checked ? "block" : "none";
+  if (checked) renderWeapons();
+  renderPreview();
+});
+
+document.getElementById("add-weapon-btn").addEventListener("click", () => {
+  if (!selectedKey || !monsters[selectedKey]) return;
+  if (!monsters[selectedKey].weapons) monsters[selectedKey].weapons = {};
+  let wName = "weapon";
+  let i = 1;
+  while (monsters[selectedKey].weapons[wName]) { wName = "weapon" + (++i); }
+  monsters[selectedKey].weapons[wName] = "1d4";
+  saveMonsters();
+  renderWeapons();
+  renderPreview();
+});
+
+document.getElementById("new-monster-btn").addEventListener("click", () => {
+  let name = "New Monster";
+  let key = makeKey(name);
+  let i = 1;
+  while (monsters[key]) { name = "New Monster " + (++i); key = makeKey(name); }
+  monsters[key] = {
+    name: name,
+    hp: "1d4",
+    dmg: "1d4",
+    ac: 10,
+    atk: 0,
+    poison: false,
+    xp: 5,
+    usesWeapon: false,
+    weapons: null,
+    ascii: "  ???  \n  ???  \n  ???  ",
+  };
+  selectedKey = key;
+  saveMonsters();
+  render();
+  document.getElementById("mon-name").focus();
+});
+
+document.getElementById("reset-btn").addEventListener("click", () => {
+  if (!confirm("Reset all monsters to defaults? This cannot be undone.")) return;
+  monsters = getDefaultMonsters();
+  selectedKey = null;
+  saveMonsters();
+  render();
+});
+
+loadMonsters();
+render();
+</script>
+
+</body>
+</html>

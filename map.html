@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Map</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Courier New', monospace;
+  background: #1a1a2e;
+  color: #e0e0e0;
+  padding: 20px;
+}
+h1 {
+  text-align: center;
+  color: #c4a747;
+  margin-bottom: 20px;
+  font-size: 28px;
+}
+.map-container {
+  max-width: 1000px;
+  margin: 0 auto;
+  background: #16213e;
+  border: 2px solid #0f3460;
+  padding: 20px;
+  border-radius: 8px;
+  display: flex;
+  justify-content: center;
+}
+#map-display {
+  white-space: pre;
+  font-size: 14px;
+  line-height: 1.15;
+  letter-spacing: 1px;
+}
+.water { color: #234; }
+.land { color: #5a7a4a; }
+.shore { color: #8a7a3a; }
+.marker { color: #c4a747; font-weight: bold; }
+.label { color: #e0e0e0; }
+</style>
+</head>
+<body>
+
+<h1>-- Map --</h1>
+
+<div class="map-container">
+  <div id="map-display"></div>
+</div>
+
+<script src="nav.js"></script>
+<script>
+const MAP_W = 80;
+const MAP_H = 40;
+
+let adventures = [];
+
+function loadAdventures() {
+  try { adventures = JSON.parse(localStorage.getItem("adventures")) || []; } catch(e) { adventures = []; }
+}
+
+// Generate a rough circular island shape using seeded noise
+function generateIsland() {
+  const grid = [];
+  for (let y = 0; y < MAP_H; y++) {
+    grid[y] = [];
+    for (let x = 0; x < MAP_W; x++) {
+      grid[y][x] = "water";
+    }
+  }
+
+  const cx = MAP_W / 2;
+  const cy = MAP_H / 2;
+  const rx = MAP_W * 0.35;
+  const ry = MAP_H * 0.35;
+
+  // Create jagged island edge using simple pseudo-random bumps
+  const bumps = 12;
+  const bumpAmps = [];
+  // Use a fixed seed so the island is always the same
+  let seed = 42;
+  function seededRand() {
+    seed = (seed * 16807 + 0) % 2147483647;
+    return (seed - 1) / 2147483646;
+  }
+  for (let i = 0; i < bumps; i++) {
+    bumpAmps.push((seededRand() - 0.5) * 0.4);
+  }
+
+  for (let y = 0; y < MAP_H; y++) {
+    for (let x = 0; x < MAP_W; x++) {
+      const dx = (x - cx) / rx;
+      const dy = (y - cy) / ry;
+      let dist = Math.sqrt(dx * dx + dy * dy);
+
+      // Add bumps based on angle
+      const angle = Math.atan2(dy, dx);
+      for (let i = 0; i < bumps; i++) {
+        dist += bumpAmps[i] * Math.cos(angle * (i + 1) + i * 1.5) * 0.15;
+      }
+
+      if (dist < 0.85) {
+        grid[y][x] = "land";
+      } else if (dist < 1.0) {
+        grid[y][x] = "shore";
+      }
+    }
+  }
+
+  return grid;
+}
+
+function renderMap() {
+  const grid = generateIsland();
+
+  // Place adventure markers
+  // Adventures with x,y coordinates get placed on the map
+  // We'll collect label placements to avoid overlap
+  const markers = [];
+  adventures.forEach(a => {
+    const ax = a.x || 0;
+    const ay = a.y || 0;
+    if (ax >= 0 && ax < MAP_W && ay >= 0 && ay < MAP_H) {
+      markers.push({ x: ax, y: ay, name: a.name || "???" });
+    }
+  });
+
+  // Build a map of special characters at positions
+  // Each cell can be: character + css class
+  const charMap = [];
+  for (let y = 0; y < MAP_H; y++) {
+    charMap[y] = [];
+    for (let x = 0; x < MAP_W; x++) {
+      const tile = grid[y][x];
+      if (tile === "water") {
+        charMap[y][x] = { ch: "~", cls: "water" };
+      } else if (tile === "shore") {
+        charMap[y][x] = { ch: ".", cls: "shore" };
+      } else {
+        charMap[y][x] = { ch: ".", cls: "land" };
+      }
+    }
+  }
+
+  // Place markers and labels
+  markers.forEach(m => {
+    // Place the marker square
+    if (m.y >= 0 && m.y < MAP_H && m.x >= 0 && m.x < MAP_W) {
+      charMap[m.y][m.x] = { ch: "#", cls: "marker" };
+    }
+
+    // Place the label to the right of the marker
+    const labelX = m.x + 2;
+    const labelY = m.y;
+    if (labelY >= 0 && labelY < MAP_H) {
+      for (let i = 0; i < m.name.length && labelX + i < MAP_W; i++) {
+        charMap[labelY][labelX + i] = { ch: m.name[i], cls: "label" };
+      }
+    }
+  });
+
+  // Render to HTML using spans for coloring
+  const display = document.getElementById("map-display");
+  display.innerHTML = "";
+  for (let y = 0; y < MAP_H; y++) {
+    let currentCls = null;
+    let currentText = "";
+
+    for (let x = 0; x < MAP_W; x++) {
+      const cell = charMap[y][x];
+      if (cell.cls !== currentCls) {
+        if (currentText) {
+          const span = document.createElement("span");
+          span.className = currentCls;
+          span.textContent = currentText;
+          display.appendChild(span);
+        }
+        currentCls = cell.cls;
+        currentText = cell.ch;
+      } else {
+        currentText += cell.ch;
+      }
+    }
+    // Flush remaining text
+    if (currentText) {
+      const span = document.createElement("span");
+      span.className = currentCls;
+      span.textContent = currentText;
+      display.appendChild(span);
+    }
+    display.appendChild(document.createTextNode("\n"));
+  }
+}
+
+loadAdventures();
+renderMap();
+</script>
+
+</body>
+</html>

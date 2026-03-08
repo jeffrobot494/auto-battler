@@ -1,0 +1,126 @@
+Components
+
+1. Party Manager
+
+Characters use the D&D attributes:
+
+Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma. 
+
+Abilities are rolled using 3d6.
+
+Hitpoints are calculated as 1d8 + Constitution modifier.
+
+Characters have base Armor Class of 10, then they add their Dexterity modifier. 
+
+When a character attacks with a weapon, they deal the weapon's damage plus their Strength modifier. 
+
+Weapons and Equipment aren't part of the Character Builder, we don't worry about that yet. 
+
+The Character Builder basically just generates new random characters and adds them to a list. It has basic CRUD.
+
+Whenever a character is added or updated, we automatically update a characters.JSON file. 
+
+Basically we just click a button to create new characters on this screen. 
+
+The list of characters is somewhere. We can click their name in the list to bring them up in the Character Pane. 
+
+There is a Character Pane which has a simple little ASCII drawing of the person that is also randomly generated when the character is generated. Very simple, it has to be stored in the JSON file. 
+
+Characters also have names, sex, and age. 
+
+Women get -2 Strength. People get +1 Wisdom for every decade they've been alive. They can range from 16 to 45.
+
+Characters can be male or female. 90% of characters are men. 
+
+On the right is the Party. There's a P button on each character panel in the list on the left. Clicking it adds the character to the party. The party can have up to five characters. In the party list, character elements have a little "r" button the player clicks to remove them from the party.
+
+2. Merchant
+
+This is where the player buys and sells items and equipment. There's a list on the left of stuff that can be bought, and a list on the right of stuff in the player's inventory that *isnt* equipped by a character. 
+
+Then on the far right there's an item pane with a little ascii drawing of the item, and under that a description of what it does. 
+
+Items:
+Health Potion: Restore 1d6 + 2 hitpoints
+Leather Armor: AC + 2, 50g
+Chainmail Armor: AC + 4, 150g
+Platemail Armor: AC + 6, 500g
+Dagger: 1d4, 25g
+Sword: 1d8, 75g
+Spear: 1d6, 35
+Bow: 1d6, 50g
+Arrow: 1g
+
+The player starts with 100g. Items are sold to the merchant for half their price.
+
+3. Equipment
+
+Characters can equip one weapon, one armor, and any number of small items (health potions and arrows for now). 
+On the left is a list of characters. When you click a character, they're shown in a panel in the middle. We see their name, HP, AC, age, sex, and image. 
+Then a field for Weapon and one for Armor, one on top of the other. And below that an "inventory" 
+On the right side of the screen is all the items the player owns that no character has equipped. At the end of the item row in the list is a little "E" button. When you click the E, the item is equipped to the currently selected character.
+The fields update and the list updates.
+When an item is equipped, a little "U" appears next to the field in the character pane. Clicking it unequips the item.
+
+4. Adventure Editor
+
+The fourth component is the Adventure Editor. Here we create the adventures that the characters will go on. For now, adventures are just a linear sequence of encounters. Each encounter is just a number of monsters and a reward. For now, rewards are just some number of gold. 
+
+For now, there are five monsters. 
+
+Giant Rat
+HP 1d4, dmg 1d2, AC 10
+
+Giant Spider
+HP 1d4, dmg 1d2, AC 12
+
+Giant Frog
+HP 1d6, dmg 1d4, AC 12
+
+Goblin
+HP 1d6, dmg by weapon (dagger, spear, bow, let the player choose), AC 13
+
+Troll
+HP 3d6, dmg 2d4, AC 14
+
+The player can create any number of Adventures that they want. Adventures always have a name and a description. You can add/remove encounters from the adventure. Each encounter also has a description in addition to the monsters and reward. So we need CRUD for adventures, and CRUD for encounters within adventures. 
+
+Each adventure also has an x,y coordinate that indicates it's location on the map. 
+
+5. Adventure
+
+In the adventure component, the characters go on the adventure. The characters in the party go through the encounters one by one, using their stats and random number generation to simulate fighting the monsters in the encounters. 
+
+When there are multiple monsters in the encounter, attack targets are chosen at random. 
+
+When one character attacks another, we use D&D rules, which means a d20 is rolled and the strength modifier is added to it. If the result is greater than or equal to the target's AC, the attack hits, damage is rolled and subtracted from the character's hitpoints.
+
+Once all the monsters in an encounter are dead, the party gets the reward, and they move on to the next encounter.
+
+Layout: On the left is the list of characters in the party. To the right of that is the active character, including name, stats, picture, etc. On the right of that is the monster that is attacking or being attacked, including its stats, etc. On the far right is the list of monsters in the encounter. 
+
+underneath is a text panel that reads out what is happening. When characters attack, when damage is dealt, when something dies, etc. 
+
+The side that goes first is chosen at random. 
+
+When the last encounter is defeated, the adventure is over. 
+
+Characters who's HP reaches zero are killed and removed. If the party survives the adventure, the dead character's items are put back into the player's inventory. If the whole party dies, all the items are lost. 
+
+The player has no control after starting the adventure. 
+
+6. Map
+
+The Map screen shows a map of the island  with the location of each adventure marked on it. The map is an ascii drawing. Very very simple for now. Just a random circularish shape with water around it. The map is populated with the adventures from the Adventure Editor using their x,y coordinate. These are marked with small squares. The name of the adventure is also visible next to the square.
+
+7. Monster Editor
+
+This is a component for adding new monsters to the game, which can then be added to adventures in the Adventure Editor. Create new monsters here. Set all their properties, including XP value. Basic CRUD.
+
+8. Resting
+
+This is a new component that lets you rest the party. The list of characters in the party is on the left. The character pane is in the middle. A list of characters who will rest is on the right. In the left character list, click an "r" button to move then to the resting group. In the resting group, click "u" to undo. There is a big "rest" button. When the character clicks the rest button, the game checks if the player has enough gold. It costs 1 gold per character per night to rest. The total amount of gold needed is shown near the character list on the right. When the player rests a night successfully, each resting character regains 1 hit point. Characters who didn't rest do not regain hit points.
+
+9. XP and Level Up
+We will now track character's experience points and level. When a monster dies, it's experience points are divided among the living characters in the party. When a character crosses the next level's XP threshold, they "level up". There is a new "Level up" page. On the left is the list of characters in the party. In the middle is the character pane with all the character's stats. When a character levels up, they get one attribute point to spend. The number of attribute points the player has to spend on this character is shown on the page. Next to each attribute is a plus button. Clicking the plus button spends an attribute point to increase that attribute by one, if the point is available. The character's stats immediately update to reflect the changed attribute. Also, when a character levels up, they get +1 max hitpoint. When they level up in combat, this will increase their maximum but not their current hitpoints. The amount of XP a character needs to level up is equal to their level times 10. When a character levels up, their experience points reset to zero.
+

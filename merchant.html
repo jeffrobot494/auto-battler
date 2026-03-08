@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Merchant</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Courier New', monospace;
+  background: #1a1a2e;
+  color: #e0e0e0;
+  padding: 20px;
+}
+h1 {
+  text-align: center;
+  color: #c4a747;
+  margin-bottom: 6px;
+  font-size: 28px;
+}
+.gold-display {
+  text-align: center;
+  font-size: 18px;
+  color: #c4a747;
+  margin-bottom: 16px;
+}
+.gold-display span { color: #fff; }
+.container {
+  display: flex;
+  gap: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.panel {
+  background: #16213e;
+  border: 2px solid #0f3460;
+  padding: 20px;
+  border-radius: 8px;
+}
+.shop-panel, .inventory-panel {
+  width: 280px;
+  flex-shrink: 0;
+}
+.item-pane {
+  flex: 1;
+}
+.panel h2 {
+  color: #c4a747;
+  margin-bottom: 12px;
+  font-size: 18px;
+  border-bottom: 1px solid #0f3460;
+  padding-bottom: 8px;
+}
+.item-list {
+  list-style: none;
+  max-height: 480px;
+  overflow-y: auto;
+}
+.item-list li {
+  padding: 8px 10px;
+  cursor: pointer;
+  border-bottom: 1px solid #0f3460;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+.item-list li:hover { background: #1a1a4e; }
+.item-list li.selected { background: #0f3460; color: #c4a747; }
+.item-list li .price { color: #c4a747; white-space: nowrap; }
+button.action {
+  font-family: 'Courier New', monospace;
+  background: #0f3460;
+  color: #c4a747;
+  border: 2px solid #c4a747;
+  padding: 10px 16px;
+  cursor: pointer;
+  font-size: 14px;
+  border-radius: 4px;
+  margin-top: 12px;
+  width: 100%;
+}
+button.action:hover { background: #1a1a4e; }
+button.action:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ascii-art {
+  background: #111;
+  padding: 10px;
+  border: 1px solid #333;
+  white-space: pre;
+  font-size: 14px;
+  line-height: 1.2;
+  color: #adf;
+  text-align: center;
+  margin-bottom: 16px;
+}
+.item-details h3 {
+  color: #c4a747;
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+.item-details .stat {
+  margin-bottom: 4px;
+  color: #aaa;
+}
+.item-details .stat span { color: #fff; }
+.item-details .desc {
+  margin-top: 12px;
+  color: #ccc;
+  line-height: 1.5;
+}
+.empty-pane {
+  color: #555;
+  text-align: center;
+  padding: 60px 20px;
+  font-size: 16px;
+}
+.msg {
+  text-align: center;
+  padding: 8px;
+  margin-bottom: 10px;
+  border-radius: 4px;
+  font-size: 13px;
+  display: none;
+}
+.msg.success { background: #1a3a1a; color: #5a5; display: block; }
+.msg.error { background: #3a1a1a; color: #a55; display: block; }
+.reset-btn {
+  font-family: 'Courier New', monospace;
+  background: #8b0000;
+  color: #e0e0e0;
+  border: 1px solid #a00;
+  padding: 4px 14px;
+  cursor: pointer;
+  font-size: 13px;
+  border-radius: 4px;
+  vertical-align: middle;
+  margin-left: 12px;
+}
+.reset-btn:hover { background: #a00; }
+</style>
+</head>
+<body>
+
+<h1>-- Merchant -- <button class="reset-btn" id="reset-btn">Reset</button></h1>
+<div class="gold-display">Gold: <span id="gold-amount">100</span>g <button class="action" id="add-gold-btn" style="width:auto;margin:0;padding:4px 12px;font-size:13px;display:inline">+100g</button></div>
+<div class="msg" id="msg"></div>
+
+<div class="container">
+  <div class="panel shop-panel">
+    <h2>Shop</h2>
+    <ul class="item-list" id="shop-list"></ul>
+    <button class="action" id="buy-btn" disabled>Buy</button>
+  </div>
+
+  <div class="panel inventory-panel">
+    <h2>Inventory</h2>
+    <ul class="item-list" id="inv-list"></ul>
+    <button class="action" id="sell-btn" disabled>Sell (half price)</button>
+  </div>
+
+  <div class="panel item-pane">
+    <div class="empty-pane" id="empty-msg">Select an item to view details.</div>
+    <div id="item-display" style="display:none">
+      <div class="ascii-art" id="item-ascii"></div>
+      <div class="item-details">
+        <h3 id="item-name"></h3>
+        <div id="item-stats"></div>
+        <div class="desc" id="item-desc"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="nav.js"></script>
+<script>
+const ITEMS = {
+  health_potion: {
+    name: "Health Potion",
+    price: 25,
+    type: "consumable",
+    effect: "Restore 1d6 + 2 HP",
+    desc: "A small glass vial filled with a swirling red liquid. Heals wounds upon consumption.",
+    ascii: [
+      "     ___     ",
+      "    |   |    ",
+      "    |   |    ",
+      "   _|   |_   ",
+      "  |  ~~~  |  ",
+      "  |  ~~~  |  ",
+      "  |  ~~~  |  ",
+      "  |_______|  ",
+    ].join("\n"),
+  },
+  leather_armor: {
+    name: "Leather Armor",
+    price: 50,
+    type: "armor",
+    ac: 2,
+    desc: "Tough but flexible armor made from boiled leather. Offers basic protection without hindering movement.",
+    ascii: [
+      "   _______   ",
+      "  /       \\  ",
+      " |  /   \\  | ",
+      " | |     | | ",
+      " | |     | | ",
+      " |  \\   /  | ",
+      "  \\___|___/  ",
+      "    |   |    ",
+    ].join("\n"),
+  },
+  chainmail_armor: {
+    name: "Chainmail Armor",
+    price: 150,
+    type: "armor",
+    ac: 4,
+    desc: "Interlocking metal rings woven into a sturdy shirt. Good protection for the battlefield.",
+    ascii: [
+      "   _______   ",
+      "  /ooooooo\\  ",
+      " |ooooooooo| ",
+      " |ooooooooo| ",
+      " |ooooooooo| ",
+      " |ooooooooo| ",
+      "  \\_______/  ",
+      "    |ooo|    ",
+    ].join("\n"),
+  },
+  platemail_armor: {
+    name: "Platemail Armor",
+    price: 500,
+    type: "armor",
+    ac: 6,
+    desc: "Heavy plates of forged steel riveted together. The finest protection gold can buy.",
+    ascii: [
+      "   _======_  ",
+      "  /|[][][][\\  ",
+      " |=|[][][][|=|",
+      " |=|[][][][|=|",
+      " |=|[][][][|=|",
+      " |=|[][][][|=|",
+      "  \\|_[][][_|/ ",
+      "    |=[]=|   ",
+    ].join("\n"),
+  },
+  dagger: {
+    name: "Dagger",
+    price: 25,
+    type: "weapon",
+    damage: "1d4",
+    desc: "A short, sharp blade easily concealed. Quick to draw and deadly up close.",
+    ascii: [
+      "        /|   ",
+      "       / |   ",
+      "      /  |   ",
+      "     /   |   ",
+      "    /   /    ",
+      "   /   /     ",
+      "  |___|      ",
+      "    |        ",
+    ].join("\n"),
+  },
+  sword: {
+    name: "Sword",
+    price: 75,
+    type: "weapon",
+    damage: "1d8",
+    desc: "A well-balanced longsword with a keen edge. The standard weapon of any respectable fighter.",
+    ascii: [
+      "        /|   ",
+      "       / |   ",
+      "      /  |   ",
+      "     /   |   ",
+      "    /   /    ",
+      "   /   /     ",
+      " _/___/___   ",
+      "  |_____|    ",
+      "    | |      ",
+      "    |_|      ",
+    ].join("\n"),
+  },
+  spear: {
+    name: "Spear",
+    price: 35,
+    type: "weapon",
+    damage: "1d6",
+    desc: "A long wooden shaft tipped with a sharpened iron point. Keeps enemies at a distance.",
+    ascii: [
+      "     /\\      ",
+      "    /  \\     ",
+      "   / /\\ \\    ",
+      "    |  |     ",
+      "    |  |     ",
+      "    |  |     ",
+      "    |  |     ",
+      "    |  |     ",
+      "    |  |     ",
+      "    |__|     ",
+    ].join("\n"),
+  },
+  bow: {
+    name: "Bow",
+    price: 50,
+    type: "weapon",
+    damage: "1d6",
+    desc: "A sturdy shortbow carved from yew. Requires arrows to use.",
+    ascii: [
+      "      )      ",
+      "     /|      ",
+      "    / |      ",
+      "   (  |      ",
+      "    \\ |      ",
+      "     \\|      ",
+      "      )      ",
+    ].join("\n"),
+  },
+  arrow: {
+    name: "Arrow",
+    price: 1,
+    type: "ammo",
+    desc: "A simple wooden arrow with an iron tip and feathered fletching. Ammunition for bows.",
+    ascii: [
+      "             ",
+      "        -->  ",
+      "             ",
+    ].join("\n"),
+  },
+};
+
+const SHOP_KEYS = Object.keys(ITEMS);
+
+let gold = 100;
+let inventory = []; // [{key, qty}]
+let selectedShop = null;
+let selectedInv = null;
+let activeList = null; // "shop" or "inv"
+
+function loadState() {
+  const saved = localStorage.getItem("merchant");
+  if (saved) {
+    try {
+      const s = JSON.parse(saved);
+      gold = s.gold;
+      inventory = s.inventory;
+    } catch(e) {}
+  }
+}
+
+function saveState() {
+  localStorage.setItem("merchant", JSON.stringify({ gold, inventory }));
+}
+
+function showMsg(text, type) {
+  const el = document.getElementById("msg");
+  el.textContent = text;
+  el.className = "msg " + type;
+  setTimeout(() => { el.className = "msg"; }, 2000);
+}
+
+function renderGold() {
+  document.getElementById("gold-amount").textContent = gold;
+}
+
+function renderShop() {
+  const list = document.getElementById("shop-list");
+  list.innerHTML = "";
+  SHOP_KEYS.forEach(key => {
+    const item = ITEMS[key];
+    const li = document.createElement("li");
+    if (activeList === "shop" && selectedShop === key) li.classList.add("selected");
+
+    const name = document.createElement("span");
+    name.textContent = item.name;
+
+    const price = document.createElement("span");
+    price.className = "price";
+    price.textContent = item.price + "g";
+
+    li.appendChild(name);
+    li.appendChild(price);
+    li.onclick = () => {
+      selectedShop = key;
+      selectedInv = null;
+      activeList = "shop";
+      render();
+    };
+    list.appendChild(li);
+  });
+}
+
+function renderInventory() {
+  const list = document.getElementById("inv-list");
+  list.innerHTML = "";
+  inventory.forEach((entry, idx) => {
+    const item = ITEMS[entry.key];
+    if (!item) return;
+    const li = document.createElement("li");
+    if (activeList === "inv" && selectedInv === idx) li.classList.add("selected");
+
+    const name = document.createElement("span");
+    name.textContent = item.name + (entry.qty > 1 ? " x" + entry.qty : "");
+
+    const price = document.createElement("span");
+    price.className = "price";
+    price.textContent = Math.floor(item.price / 2) + "g";
+
+    li.appendChild(name);
+    li.appendChild(price);
+    li.onclick = () => {
+      selectedInv = idx;
+      selectedShop = null;
+      activeList = "inv";
+      render();
+    };
+    list.appendChild(li);
+  });
+}
+
+function renderItemPane() {
+  let key = null;
+  if (activeList === "shop" && selectedShop) {
+    key = selectedShop;
+  } else if (activeList === "inv" && selectedInv !== null && inventory[selectedInv]) {
+    key = inventory[selectedInv].key;
+  }
+
+  if (!key || !ITEMS[key]) {
+    document.getElementById("empty-msg").style.display = "block";
+    document.getElementById("item-display").style.display = "none";
+    return;
+  }
+
+  document.getElementById("empty-msg").style.display = "none";
+  document.getElementById("item-display").style.display = "block";
+
+  const item = ITEMS[key];
+  document.getElementById("item-ascii").textContent = item.ascii;
+  document.getElementById("item-name").textContent = item.name;
+
+  let statsHtml = '<p class="stat">Type: <span>' + item.type + '</span></p>';
+  statsHtml += '<p class="stat">Price: <span>' + item.price + 'g</span></p>';
+  if (item.ac) statsHtml += '<p class="stat">AC Bonus: <span>+' + item.ac + '</span></p>';
+  if (item.damage) statsHtml += '<p class="stat">Damage: <span>' + item.damage + '</span></p>';
+  if (item.effect) statsHtml += '<p class="stat">Effect: <span>' + item.effect + '</span></p>';
+  document.getElementById("item-stats").innerHTML = statsHtml;
+  document.getElementById("item-desc").textContent = item.desc;
+}
+
+function updateButtons() {
+  const buyBtn = document.getElementById("buy-btn");
+  const sellBtn = document.getElementById("sell-btn");
+
+  if (activeList === "shop" && selectedShop) {
+    const item = ITEMS[selectedShop];
+    buyBtn.disabled = gold < item.price;
+  } else {
+    buyBtn.disabled = true;
+  }
+
+  sellBtn.disabled = !(activeList === "inv" && selectedInv !== null && inventory[selectedInv]);
+}
+
+function render() {
+  renderGold();
+  renderShop();
+  renderInventory();
+  renderItemPane();
+  updateButtons();
+}
+
+document.getElementById("buy-btn").addEventListener("click", () => {
+  if (!selectedShop) return;
+  const item = ITEMS[selectedShop];
+  if (gold < item.price) {
+    showMsg("Not enough gold!", "error");
+    return;
+  }
+  gold -= item.price;
+  const existing = inventory.find(e => e.key === selectedShop);
+  if (existing) {
+    existing.qty++;
+  } else {
+    inventory.push({ key: selectedShop, qty: 1 });
+  }
+  saveState();
+
+  render();
+});
+
+document.getElementById("sell-btn").addEventListener("click", () => {
+  if (selectedInv === null || !inventory[selectedInv]) return;
+  const entry = inventory[selectedInv];
+  const item = ITEMS[entry.key];
+  const sellPrice = Math.floor(item.price / 2);
+  gold += sellPrice;
+  entry.qty--;
+  if (entry.qty <= 0) {
+    inventory.splice(selectedInv, 1);
+    selectedInv = null;
+    activeList = null;
+  }
+  saveState();
+
+  render();
+});
+
+document.getElementById("add-gold-btn").addEventListener("click", () => {
+  gold += 100;
+  saveState();
+  render();
+});
+
+document.getElementById("reset-btn").addEventListener("click", () => {
+  if (!confirm("Reset merchant gold and inventory? This cannot be undone.")) return;
+  gold = 100;
+  inventory = [];
+  selectedShop = null;
+  selectedInv = null;
+  activeList = null;
+  saveState();
+  render();
+});
+
+loadState();
+render();
+</script>
+
+</body>
+</html>

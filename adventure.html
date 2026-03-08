@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Adventure</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Courier New', monospace;
+  background: #1a1a2e;
+  color: #e0e0e0;
+  padding: 20px;
+}
+h1 {
+  text-align: center;
+  color: #c4a747;
+  margin-bottom: 20px;
+  font-size: 28px;
+}
+.top-bar {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.top-bar select, .top-bar button {
+  font-family: 'Courier New', monospace;
+  font-size: 14px;
+  padding: 8px 14px;
+  border-radius: 4px;
+}
+.top-bar select {
+  background: #111;
+  color: #e0e0e0;
+  border: 1px solid #0f3460;
+  min-width: 200px;
+}
+.top-bar button {
+  background: #0f3460;
+  color: #c4a747;
+  border: 2px solid #c4a747;
+  cursor: pointer;
+}
+.top-bar button:hover { background: #1a1a4e; }
+.top-bar button:disabled { opacity: 0.4; cursor: default; }
+.container {
+  display: flex;
+  gap: 12px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+.panel {
+  background: #16213e;
+  border: 2px solid #0f3460;
+  padding: 14px;
+  border-radius: 8px;
+}
+.panel h2 {
+  color: #c4a747;
+  margin-bottom: 10px;
+  font-size: 16px;
+  border-bottom: 1px solid #0f3460;
+  padding-bottom: 6px;
+}
+.col-party { width: 180px; flex-shrink: 0; }
+.col-char { width: 280px; flex-shrink: 0; }
+.col-monster { width: 280px; flex-shrink: 0; }
+.col-monsters { flex: 1; }
+.unit-list {
+  list-style: none;
+}
+.unit-list li {
+  padding: 6px 8px;
+  border-bottom: 1px solid #0f3460;
+  font-size: 13px;
+  cursor: pointer;
+}
+.unit-list li:hover { background: #1a1a4e; }
+.unit-list li.selected { background: #0f3460; color: #c4a747; }
+.unit-list li.dead { color: #666; text-decoration: line-through; }
+.unit-list li.active-turn { border-left: 3px solid #c4a747; }
+.hp-bar {
+  display: inline-block;
+  font-size: 11px;
+  color: #888;
+  margin-left: 6px;
+}
+.ascii-art {
+  background: #111;
+  padding: 8px;
+  border: 1px solid #333;
+  white-space: pre;
+  font-size: 12px;
+  line-height: 1.2;
+  color: #adf;
+  margin-bottom: 10px;
+}
+.detail-stats {
+  font-size: 13px;
+}
+.detail-stats p {
+  margin-bottom: 3px;
+}
+.detail-stats .label { color: #888; }
+.detail-stats .val { color: #fff; }
+.log-panel {
+  background: #16213e;
+  border: 2px solid #0f3460;
+  padding: 14px;
+  border-radius: 8px;
+  max-width: 1400px;
+  margin: 12px auto 0;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.log-panel h2 {
+  color: #c4a747;
+  margin-bottom: 8px;
+  font-size: 16px;
+  border-bottom: 1px solid #0f3460;
+  padding-bottom: 6px;
+}
+#combat-log {
+  font-size: 12px;
+  line-height: 1.6;
+}
+#combat-log div { padding: 1px 0; }
+.log-hit { color: #e07050; }
+.log-miss { color: #888; }
+.log-heal { color: #50c878; }
+.log-death { color: #ff4444; font-weight: bold; }
+.log-info { color: #c4a747; }
+.log-encounter { color: #5599ff; font-weight: bold; margin-top: 6px; }
+.log-result { color: #c4a747; font-weight: bold; font-size: 14px; margin-top: 6px; }
+.empty-pane {
+  color: #555;
+  text-align: center;
+  padding: 40px 10px;
+  font-size: 14px;
+}
+</style>
+</head>
+<body>
+
+<h1>-- Adventure --</h1>
+
+<div class="top-bar">
+  <select id="adv-select"><option value="">-- Select Adventure --</option></select>
+  <button id="start-btn" disabled>Start Adventure</button>
+</div>
+
+<div class="container">
+  <div class="panel col-party">
+    <h2>Party</h2>
+    <ul class="unit-list" id="party-list"></ul>
+  </div>
+  <div class="panel col-char">
+    <h2>Active Character</h2>
+    <div class="empty-pane" id="char-empty">No character selected.</div>
+    <div id="char-detail" style="display:none">
+      <div class="ascii-art" id="char-ascii"></div>
+      <div class="detail-stats" id="char-stats"></div>
+    </div>
+  </div>
+  <div class="panel col-monster">
+    <h2>Active Monster</h2>
+    <div class="empty-pane" id="mon-empty">No monster selected.</div>
+    <div id="mon-detail" style="display:none">
+      <div class="ascii-art" id="mon-ascii"></div>
+      <div class="detail-stats" id="mon-stats"></div>
+    </div>
+  </div>
+  <div class="panel col-monsters">
+    <h2 id="enc-title">Monsters</h2>
+    <ul class="unit-list" id="monster-list"></ul>
+  </div>
+</div>
+
+<div class="log-panel">
+  <h2>Combat Log</h2>
+  <div id="combat-log"></div>
+</div>
+
+<script src="nav.js"></script>
+<script>
+// --- Data ---
+const ITEMS = {
+  health_potion: { name: "Health Potion", type: "consumable" },
+  leather_armor: { name: "Leather Armor", type: "armor", ac: 2 },
+  chainmail_armor: { name: "Chainmail Armor", type: "armor", ac: 4 },
+  platemail_armor: { name: "Platemail Armor", type: "armor", ac: 6 },
+  dagger: { name: "Dagger", type: "weapon", damage: "1d4" },
+  sword: { name: "Sword", type: "weapon", damage: "1d8" },
+  spear: { name: "Spear", type: "weapon", damage: "1d6" },
+  bow: { name: "Bow", type: "weapon", damage: "1d6" },
+  arrow: { name: "Arrow", type: "ammo" },
+};
+
+function getDefaultMonsters() {
+  return {
+    giant_rat: { name: "Giant Rat", hp: "1d4", dmg: "1d2", ac: 10, atk: 0, poison: false, xp: 5, usesWeapon: false, weapons: null, ascii: "        ,     \n   (\\,/)      \n    oo   '''// \n  ,/_;~,      \n  \"'   \"      " },
+    giant_spider: { name: "Giant Spider", hp: "1d4", dmg: "1d2", ac: 12, atk: 1, poison: true, xp: 10, usesWeapon: false, weapons: null, ascii: " \\  . .  /    \n  \\|o o|/     \n --VVVVV--    \n  /|   |\\     \n / |   | \\    " },
+    giant_frog: { name: "Giant Frog", hp: "1d6", dmg: "1d4", ac: 12, atk: 1, poison: false, xp: 10, usesWeapon: false, weapons: null, ascii: "    @..@       \n   (----)      \n  ( >  < )     \n   ^    ^      \n  \"\"    \"\"     " },
+    goblin: { name: "Goblin", hp: "1d6", dmg: "by weapon", ac: 13, atk: 2, poison: false, xp: 15, usesWeapon: true, weapons: { dagger: "1d4", spear: "1d6", bow: "1d6" }, ascii: "    /\\  /\\     \n   ( o  o )    \n    \\ -- /     \n    /|  |\\     \n   / |  | \\    " },
+    troll: { name: "Troll", hp: "3d6", dmg: "2d4", ac: 14, atk: 3, poison: false, xp: 50, usesWeapon: false, weapons: null, ascii: "    _____      \n   / o o \\     \n  |  ===  |    \n  | \\   / |    \n /|  | |  |\\   \n/ |  |_|  | \\  \n  |_______|    \n   |  | |  |   " },
+  };
+}
+
+let monsters = {};
+
+function loadMonstersData() {
+  var saved = localStorage.getItem("monsters");
+  if (saved) {
+    try { monsters = JSON.parse(saved); return; } catch(e) {}
+  }
+  monsters = getDefaultMonsters();
+  localStorage.setItem("monsters", JSON.stringify(monsters));
+}
+
+// --- Utilities ---
+function roll(sides) { return Math.floor(Math.random() * sides) + 1; }
+function rollDice(str) {
+  // Parse "NdS" or "NdS + extra"
+  const match = str.match(/(\d+)d(\d+)/);
+  if (!match) return 0;
+  let total = 0;
+  for (let i = 0; i < parseInt(match[1]); i++) total += roll(parseInt(match[2]));
+  return total;
+}
+function mod(score) { return Math.floor((score - 10) / 2); }
+function modStr(m) { return m >= 0 ? "+" + m : "" + m; }
+
+// --- State ---
+let adventures = [];
+let characters = [];
+let equipment = {};
+let merchant = { gold: 100, inventory: [] };
+let partyIds = [];
+
+let combatState = null; // null when not running
+let selectedCharIdx = null;
+let selectedMonIdx = null;
+
+function loadAll() {
+  try { adventures = JSON.parse(localStorage.getItem("adventures")) || []; } catch(e) { adventures = []; }
+  try { characters = JSON.parse(localStorage.getItem("characters")) || []; } catch(e) { characters = []; }
+  try { equipment = JSON.parse(localStorage.getItem("equipment")) || {}; } catch(e) { equipment = {}; }
+  try { merchant = JSON.parse(localStorage.getItem("merchant")) || { gold: 100, inventory: [] }; } catch(e) {}
+  try { partyIds = JSON.parse(localStorage.getItem("party")) || []; } catch(e) { partyIds = []; }
+  loadMonstersData();
+  // Backfill xp/level/attributePoints for existing characters
+  characters.forEach(c => {
+    if (c.xp === undefined) c.xp = 0;
+    if (c.level === undefined) c.level = 1;
+    if (c.attributePoints === undefined) c.attributePoints = 0;
+  });
+}
+
+function calcAC(char) {
+  const eq = equipment[char.id] || { weapon: null, armor: null, items: [] };
+  let ac = 10 + mod(char.stats[1]);
+  if (eq.armor && ITEMS[eq.armor]) ac += ITEMS[eq.armor].ac;
+  return ac;
+}
+
+function getCharWeapon(charId) {
+  const eq = equipment[charId] || { weapon: null, armor: null, items: [] };
+  return eq.weapon;
+}
+
+function getCharItems(charId) {
+  const eq = equipment[charId] || { weapon: null, armor: null, items: [] };
+  return eq.items || [];
+}
+
+function countItem(charId, key) {
+  const items = getCharItems(charId);
+  const entry = items.find(e => e.key === key);
+  return entry ? entry.qty : 0;
+}
+
+function consumeItem(charId, key) {
+  const eq = equipment[charId];
+  if (!eq) return;
+  const entry = eq.items.find(e => e.key === key);
+  if (entry) {
+    entry.qty--;
+    if (entry.qty <= 0) eq.items = eq.items.filter(e => e.key !== key);
+  }
+}
+
+// --- Combat log ---
+function logMsg(text, cls) {
+  const logEl = document.getElementById("combat-log");
+  const div = document.createElement("div");
+  div.className = cls || "";
+  div.textContent = text;
+  logEl.appendChild(div);
+  logEl.parentElement.scrollTop = logEl.parentElement.scrollHeight;
+}
+
+// --- Render ---
+function renderAdventureSelect() {
+  const sel = document.getElementById("adv-select");
+  sel.innerHTML = '<option value="">-- Select Adventure --</option>';
+  adventures.forEach(a => {
+    const opt = document.createElement("option");
+    opt.value = a.id;
+    opt.textContent = a.name + " (" + a.encounters.length + " enc)";
+    sel.appendChild(opt);
+  });
+}
+
+function renderPartyList() {
+  const list = document.getElementById("party-list");
+  list.innerHTML = "";
+  if (!combatState) {
+    partyIds.forEach((pid, idx) => {
+      const c = characters.find(ch => ch.id === pid);
+      if (!c) return;
+      const li = document.createElement("li");
+      li.textContent = c.name;
+      const hpSpan = document.createElement("span");
+      hpSpan.className = "hp-bar";
+      hpSpan.textContent = c.hp + "/" + (c.maxHp || c.hp);
+      li.appendChild(hpSpan);
+      li.onclick = () => { selectedCharIdx = idx; renderCharDetail(); };
+      if (selectedCharIdx === idx) li.classList.add("selected");
+      list.appendChild(li);
+    });
+    return;
+  }
+  combatState.party.forEach((p, idx) => {
+    const li = document.createElement("li");
+    if (p.hp <= 0) {
+      li.classList.add("dead");
+      li.textContent = p.name;
+    } else {
+      li.textContent = p.name;
+      const hpSpan = document.createElement("span");
+      hpSpan.className = "hp-bar";
+      hpSpan.textContent = p.hp + "/" + p.maxHp;
+      li.appendChild(hpSpan);
+    }
+    if (combatState.activeSide === "party" && combatState.activeIdx === idx) li.classList.add("active-turn");
+    if (selectedCharIdx === idx) li.classList.add("selected");
+    li.onclick = () => { selectedCharIdx = idx; renderCharDetail(); };
+    list.appendChild(li);
+  });
+}
+
+function renderCharDetail() {
+  if (!combatState && selectedCharIdx !== null && partyIds[selectedCharIdx]) {
+    const c = characters.find(ch => ch.id === partyIds[selectedCharIdx]);
+    if (c) {
+      document.getElementById("char-empty").style.display = "none";
+      document.getElementById("char-detail").style.display = "block";
+      document.getElementById("char-ascii").textContent = c.ascii;
+      const wep = getCharWeapon(c.id);
+      const wepName = wep && ITEMS[wep] ? ITEMS[wep].name : "Unarmed";
+      document.getElementById("char-stats").innerHTML =
+        '<p><span class="label">Name:</span> <span class="val">' + c.name + '</span></p>' +
+        '<p><span class="label">HP:</span> <span class="val">' + c.hp + '/' + (c.maxHp || c.hp) + '</span></p>' +
+        '<p><span class="label">AC:</span> <span class="val">' + calcAC(c) + '</span></p>' +
+        '<p><span class="label">STR:</span> <span class="val">' + c.stats[0] + ' (' + modStr(mod(c.stats[0])) + ')</span></p>' +
+        '<p><span class="label">Weapon:</span> <span class="val">' + wepName + '</span></p>';
+      return;
+    }
+  }
+  if (combatState && selectedCharIdx !== null && combatState.party[selectedCharIdx]) {
+    const p = combatState.party[selectedCharIdx];
+    document.getElementById("char-empty").style.display = "none";
+    document.getElementById("char-detail").style.display = "block";
+    document.getElementById("char-ascii").textContent = p.ascii;
+    document.getElementById("char-stats").innerHTML =
+      '<p><span class="label">Name:</span> <span class="val">' + p.name + '</span></p>' +
+      '<p><span class="label">Level:</span> <span class="val">' + p.level + '</span> <span class="label">XP:</span> <span class="val">' + p.xp + ' / ' + (p.level * 10) + '</span></p>' +
+      '<p><span class="label">HP:</span> <span class="val">' + p.hp + ' / ' + p.maxHp + '</span></p>' +
+      '<p><span class="label">AC:</span> <span class="val">' + p.ac + '</span></p>' +
+      '<p><span class="label">STR:</span> <span class="val">' + p.stats[0] + ' (' + modStr(mod(p.stats[0])) + ')</span></p>' +
+      '<p><span class="label">CON:</span> <span class="val">' + p.stats[2] + ' (' + modStr(mod(p.stats[2])) + ')</span></p>' +
+      '<p><span class="label">Weapon:</span> <span class="val">' + p.weaponName + '</span></p>' +
+      '<p><span class="label">Potions:</span> <span class="val">' + p.potions + '</span></p>' +
+      (p.weaponKey === "bow" ? '<p><span class="label">Arrows:</span> <span class="val">' + p.arrows + '</span></p>' : '');
+    return;
+  }
+  document.getElementById("char-empty").style.display = "block";
+  document.getElementById("char-detail").style.display = "none";
+}
+
+function renderMonsterList() {
+  const list = document.getElementById("monster-list");
+  list.innerHTML = "";
+  if (!combatState || !combatState.monsters) {
+    list.innerHTML = '<li style="color:#555">No encounter active.</li>';
+    return;
+  }
+  combatState.monsters.forEach((m, idx) => {
+    const li = document.createElement("li");
+    if (m.hp <= 0) {
+      li.classList.add("dead");
+      li.textContent = m.name;
+    } else {
+      li.textContent = m.name;
+      const hpSpan = document.createElement("span");
+      hpSpan.className = "hp-bar";
+      hpSpan.textContent = m.hp + "/" + m.maxHp;
+      li.appendChild(hpSpan);
+    }
+    if (combatState.activeSide === "monsters" && combatState.activeIdx === idx) li.classList.add("active-turn");
+    if (selectedMonIdx === idx) li.classList.add("selected");
+    li.onclick = () => { selectedMonIdx = idx; renderMonDetail(); };
+    list.appendChild(li);
+  });
+}
+
+function renderMonDetail() {
+  if (combatState && selectedMonIdx !== null && combatState.monsters[selectedMonIdx]) {
+    const m = combatState.monsters[selectedMonIdx];
+    document.getElementById("mon-empty").style.display = "none";
+    document.getElementById("mon-detail").style.display = "block";
+    document.getElementById("mon-ascii").textContent = (monsters[m.key] && monsters[m.key].ascii) || "???";
+    document.getElementById("mon-stats").innerHTML =
+      '<p><span class="label">Name:</span> <span class="val">' + m.name + '</span></p>' +
+      '<p><span class="label">HP:</span> <span class="val">' + m.hp + ' / ' + m.maxHp + '</span></p>' +
+      '<p><span class="label">AC:</span> <span class="val">' + m.ac + '</span></p>' +
+      '<p><span class="label">Atk Bonus:</span> <span class="val">+' + m.atk + '</span></p>' +
+      '<p><span class="label">Damage:</span> <span class="val">' + m.dmgStr + '</span></p>' +
+      (m.poison ? '<p><span class="val" style="color:#50c878">POISON (CON DC 12)</span></p>' : '');
+    return;
+  }
+  document.getElementById("mon-empty").style.display = "block";
+  document.getElementById("mon-detail").style.display = "none";
+}
+
+function renderAll() {
+  renderPartyList();
+  renderCharDetail();
+  renderMonsterList();
+  renderMonDetail();
+}
+
+// --- Combat engine ---
+function buildPartyUnits() {
+  return partyIds.map(pid => {
+    const c = characters.find(ch => ch.id === pid);
+    if (!c) return null;
+    const wepKey = getCharWeapon(c.id);
+    const wepItem = wepKey ? ITEMS[wepKey] : null;
+    return {
+      id: c.id,
+      name: c.name,
+      hp: c.hp,
+      maxHp: c.maxHp || c.hp,
+      ac: calcAC(c),
+      stats: [...c.stats],
+      ascii: c.ascii,
+      weaponKey: wepKey,
+      weaponName: wepItem ? wepItem.name : "Unarmed",
+      weaponDamage: wepItem ? wepItem.damage : null,
+      potions: countItem(c.id, "health_potion"),
+      arrows: countItem(c.id, "arrow"),
+      xp: c.xp || 0,
+      level: c.level || 1,
+      attributePoints: c.attributePoints || 0,
+    };
+  }).filter(Boolean);
+}
+
+function buildMonsterUnits(encounter) {
+  const units = [];
+  encounter.monsters.forEach(m => {
+    const def = monsters[m.key];
+    if (!def) return;
+    for (let i = 0; i < m.qty; i++) {
+      const hp = rollDice(def.hp);
+      let dmgStr = def.dmg;
+      let dmgDice = def.dmg;
+      if (def.usesWeapon && def.weapons) {
+        const wep = m.weapon || Object.keys(def.weapons)[0] || "dagger";
+        dmgDice = def.weapons[wep] || "1d4";
+        dmgStr = wep + " (" + dmgDice + ")";
+      }
+      units.push({
+        key: m.key,
+        name: def.name + (m.qty > 1 ? " " + (i + 1) : ""),
+        hp: Math.max(1, hp),
+        maxHp: Math.max(1, hp),
+        ac: def.ac,
+        atk: def.atk || 0,
+        dmgDice: dmgDice,
+        dmgStr: dmgStr,
+        poison: !!def.poison,
+        xp: def.xp || 0,
+      });
+    }
+  });
+  return units;
+}
+
+function livingParty() { return combatState.party.filter(p => p.hp > 0); }
+function livingMonsters() { return combatState.monsters.filter(m => m.hp > 0); }
+
+function charAttack(attacker, defender) {
+  // Check if should drink potion
+  if (attacker.hp <= attacker.maxHp * 0.5 && attacker.potions > 0) {
+    const heal = rollDice("1d6") + 2;
+    const oldHp = attacker.hp;
+    attacker.hp = Math.min(attacker.maxHp, attacker.hp + heal);
+    attacker.potions--;
+    consumeItem(attacker.id, "health_potion");
+    logMsg(attacker.name + " drinks a Health Potion! Heals " + (attacker.hp - oldHp) + " HP (" + attacker.hp + "/" + attacker.maxHp + ")", "log-heal");
+    return;
+  }
+
+  const strMod = mod(attacker.stats[0]);
+  let dmg;
+  let weaponUsed = attacker.weaponName;
+
+  // Check bow/arrow
+  if (attacker.weaponKey === "bow") {
+    if (attacker.arrows > 0) {
+      attacker.arrows--;
+      consumeItem(attacker.id, "arrow");
+      dmg = rollDice(attacker.weaponDamage) + strMod;
+    } else {
+      weaponUsed = "Unarmed";
+      dmg = rollDice("1d2") + strMod;
+    }
+  } else if (attacker.weaponDamage) {
+    dmg = rollDice(attacker.weaponDamage) + strMod;
+  } else {
+    dmg = rollDice("1d2") + strMod;
+  }
+
+  const atkRoll = roll(20) + strMod;
+  if (atkRoll >= defender.ac) {
+    dmg = Math.max(1, dmg);
+    defender.hp -= dmg;
+    logMsg(attacker.name + " (" + weaponUsed + ") attacks " + defender.name + "! Roll " + atkRoll + " vs AC " + defender.ac + " - HIT for " + dmg + " damage! (" + Math.max(0, defender.hp) + " HP left)", "log-hit");
+    if (defender.hp <= 0) {
+      logMsg(">>> " + defender.name + " is SLAIN! <<<", "log-death");
+      // Distribute XP
+      var monXp = defender.xp || 0;
+      if (monXp > 0) {
+        var living = livingParty();
+        var xpEach = Math.floor(monXp / living.length);
+        if (xpEach > 0) {
+          living.forEach(function(p) {
+            p.xp += xpEach;
+            var needed = p.level * 10;
+            if (p.xp >= needed) {
+              p.xp = 0;
+              p.level++;
+              p.attributePoints++;
+              p.maxHp++;
+              logMsg("*** " + p.name + " has reached LEVEL " + p.level + "! ***", "log-info");
+            }
+          });
+          logMsg("Party gains " + xpEach + " XP each from " + defender.name, "log-info");
+        }
+      }
+    }
+  } else {
+    logMsg(attacker.name + " (" + weaponUsed + ") attacks " + defender.name + "! Roll " + atkRoll + " vs AC " + defender.ac + " - MISS!", "log-miss");
+  }
+}
+
+function monsterAttack(attacker, defender) {
+  const atkRoll = roll(20) + attacker.atk;
+  const dmg = Math.max(1, rollDice(attacker.dmgDice));
+
+  if (atkRoll >= defender.ac) {
+    defender.hp -= dmg;
+    logMsg(attacker.name + " attacks " + defender.name + "! Roll " + atkRoll + " vs AC " + defender.ac + " - HIT for " + dmg + " damage! (" + Math.max(0, defender.hp) + " HP left)", "log-hit");
+    if (defender.hp <= 0) {
+      logMsg(">>> " + defender.name + " has FALLEN! <<<", "log-death");
+    } else if (attacker.poison) {
+      // Poison save
+      const conMod = mod(defender.stats[2]);
+      const saveRoll = roll(20) + conMod;
+      if (saveRoll < 12) {
+        defender.hp = 0;
+        logMsg("!! POISON !! " + defender.name + " fails CON save (rolled " + saveRoll + " vs DC 12) - INSTANT DEATH!", "log-death");
+      } else {
+        logMsg(defender.name + " resists the poison! (CON save " + saveRoll + " vs DC 12)", "log-info");
+      }
+    }
+  } else {
+    logMsg(attacker.name + " attacks " + defender.name + "! Roll " + atkRoll + " vs AC " + defender.ac + " - MISS!", "log-miss");
+  }
+}
+
+async function runEncounter(encounter, encIdx) {
+  logMsg("=== ENCOUNTER " + (encIdx + 1) + " ===", "log-encounter");
+  if (encounter.description) logMsg(encounter.description, "log-info");
+
+  combatState.monsters = buildMonsterUnits(encounter);
+  combatState.encReward = encounter.reward || 0;
+  selectedMonIdx = null;
+  renderAll();
+
+  await delay(800);
+
+  // Initiative: random side goes first
+  const partyFirst = Math.random() < 0.5;
+  logMsg("Initiative: " + (partyFirst ? "Party" : "Monsters") + " go first!", "log-info");
+
+  await delay(600);
+
+  // Combat loop
+  while (livingParty().length > 0 && livingMonsters().length > 0) {
+    const sides = partyFirst ? ["party", "monsters"] : ["monsters", "party"];
+    for (const side of sides) {
+      if (side === "party") {
+        for (let i = 0; i < combatState.party.length; i++) {
+          const p = combatState.party[i];
+          if (p.hp <= 0) continue;
+          if (livingMonsters().length === 0) break;
+          combatState.activeSide = "party";
+          combatState.activeIdx = i;
+          selectedCharIdx = i;
+          renderAll();
+          await delay(1000);
+          const target = livingMonsters()[Math.floor(Math.random() * livingMonsters().length)];
+          charAttack(p, target);
+          renderAll();
+          await delay(400);
+        }
+      } else {
+        for (let i = 0; i < combatState.monsters.length; i++) {
+          const m = combatState.monsters[i];
+          if (m.hp <= 0) continue;
+          if (livingParty().length === 0) break;
+          combatState.activeSide = "monsters";
+          combatState.activeIdx = i;
+          selectedMonIdx = i;
+          renderAll();
+          await delay(1000);
+          const target = livingParty()[Math.floor(Math.random() * livingParty().length)];
+          monsterAttack(m, target);
+          renderAll();
+          await delay(400);
+        }
+      }
+    }
+  }
+
+  combatState.activeSide = null;
+  combatState.activeIdx = null;
+
+  if (livingParty().length > 0) {
+    combatState.goldEarned += combatState.encReward;
+    logMsg("Encounter won! +" + combatState.encReward + "g (total: " + combatState.goldEarned + "g)", "log-info");
+    renderAll();
+    return true;
+  } else {
+    logMsg("The party has been wiped out!", "log-death");
+    renderAll();
+    return false;
+  }
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+async function startAdventure() {
+  const advId = document.getElementById("adv-select").value;
+  const adv = adventures.find(a => a.id === advId);
+  if (!adv || adv.encounters.length === 0) return;
+  if (partyIds.length === 0) { alert("No party members! Add characters to the party in the Party Manager."); return; }
+
+  // Validate party members still exist
+  partyIds = partyIds.filter(pid => characters.some(c => c.id === pid));
+  if (partyIds.length === 0) { alert("All party members have been deleted!"); return; }
+
+  document.getElementById("start-btn").disabled = true;
+  document.getElementById("adv-select").disabled = true;
+  document.getElementById("combat-log").innerHTML = "";
+
+  combatState = {
+    party: buildPartyUnits(),
+    monsters: [],
+    activeSide: null,
+    activeIdx: null,
+    goldEarned: 0,
+    encReward: 0,
+  };
+
+  selectedCharIdx = 0;
+  selectedMonIdx = null;
+  renderAll();
+
+  logMsg("=== " + adv.name.toUpperCase() + " ===", "log-encounter");
+  if (adv.description) logMsg(adv.description, "log-info");
+  logMsg("Party: " + combatState.party.map(p => p.name).join(", "), "log-info");
+
+  await delay(1000);
+
+  let won = true;
+  for (let i = 0; i < adv.encounters.length; i++) {
+    won = await runEncounter(adv.encounters[i], i);
+    if (!won) break;
+    if (i < adv.encounters.length - 1) {
+      logMsg("The party presses on...", "log-info");
+      await delay(1500);
+    }
+  }
+
+  // --- Post-adventure ---
+  if (won) {
+    logMsg("=== ADVENTURE COMPLETE! ===", "log-result");
+    logMsg("Gold earned: " + combatState.goldEarned + "g", "log-result");
+
+    // Add gold to merchant
+    merchant.gold += combatState.goldEarned;
+    localStorage.setItem("merchant", JSON.stringify(merchant));
+
+    // Handle dead characters
+    const dead = combatState.party.filter(p => p.hp <= 0);
+    const alive = combatState.party.filter(p => p.hp > 0);
+
+    dead.forEach(p => {
+      logMsg(p.name + " did not survive. Their items are returned to the merchant.", "log-death");
+      returnItemsToMerchant(p.id);
+      characters = characters.filter(c => c.id !== p.id);
+      partyIds = partyIds.filter(pid => pid !== p.id);
+      delete equipment[p.id];
+    });
+
+    // Update surviving characters' HP, XP, level, attributePoints, maxHp
+    alive.forEach(p => {
+      const c = characters.find(ch => ch.id === p.id);
+      if (c) {
+        c.hp = p.hp;
+        c.xp = p.xp;
+        c.level = p.level;
+        c.attributePoints = p.attributePoints;
+        c.maxHp = p.maxHp;
+      }
+    });
+
+    localStorage.setItem("characters", JSON.stringify(characters));
+    localStorage.setItem("party", JSON.stringify(partyIds));
+    localStorage.setItem("equipment", JSON.stringify(equipment));
+
+  } else {
+    logMsg("=== TOTAL PARTY WIPE ===", "log-result");
+    logMsg("Gold earned so far: " + combatState.goldEarned + "g (added to merchant)", "log-result");
+    logMsg("All equipped items are LOST!", "log-death");
+
+    merchant.gold += combatState.goldEarned;
+    localStorage.setItem("merchant", JSON.stringify(merchant));
+
+    // Remove all party characters
+    combatState.party.forEach(p => {
+      characters = characters.filter(c => c.id !== p.id);
+      partyIds = partyIds.filter(pid => pid !== p.id);
+      delete equipment[p.id];
+    });
+
+    localStorage.setItem("characters", JSON.stringify(characters));
+    localStorage.setItem("party", JSON.stringify(partyIds));
+    localStorage.setItem("equipment", JSON.stringify(equipment));
+  }
+
+  combatState = null;
+  document.getElementById("start-btn").disabled = false;
+  document.getElementById("adv-select").disabled = false;
+  renderAll();
+}
+
+function returnItemsToMerchant(charId) {
+  const eq = equipment[charId];
+  if (!eq) return;
+  if (eq.weapon) addToMerchantInv(eq.weapon, 1);
+  if (eq.armor) addToMerchantInv(eq.armor, 1);
+  eq.items.forEach(it => addToMerchantInv(it.key, it.qty));
+}
+
+function addToMerchantInv(key, qty) {
+  if (qty <= 0) return;
+  const existing = merchant.inventory.find(e => e.key === key);
+  if (existing) existing.qty += qty;
+  else merchant.inventory.push({ key, qty });
+}
+
+// --- Init ---
+document.getElementById("adv-select").addEventListener("change", () => {
+  document.getElementById("start-btn").disabled = !document.getElementById("adv-select").value;
+});
+
+document.getElementById("start-btn").addEventListener("click", startAdventure);
+
+loadAll();
+renderAdventureSelect();
+renderAll();
+</script>
+
+</body>
+</html>
