@@ -140,6 +140,13 @@ h1 {
   padding: 40px 10px;
   font-size: 14px;
 }
+.reset-btn {
+  background: #8b0000;
+  color: #fff;
+  border: 2px solid #ff4444;
+  cursor: pointer;
+}
+.reset-btn:hover { background: #a00; }
 </style>
 </head>
 <body>
@@ -149,6 +156,7 @@ h1 {
 <div class="top-bar">
   <select id="adv-select"><option value="">-- Select Adventure --</option></select>
   <button id="start-btn" disabled>Start Adventure</button>
+  <button class="reset-btn" id="reset-adv-btn">Reset</button>
 </div>
 
 <div class="container">
@@ -184,19 +192,9 @@ h1 {
 </div>
 
 <script src="nav.js"></script>
+<script src="constants.js"></script>
 <script>
 // --- Data ---
-const ITEMS = {
-  health_potion: { name: "Health Potion", type: "consumable" },
-  leather_armor: { name: "Leather Armor", type: "armor", ac: 2 },
-  chainmail_armor: { name: "Chainmail Armor", type: "armor", ac: 4 },
-  platemail_armor: { name: "Platemail Armor", type: "armor", ac: 6 },
-  dagger: { name: "Dagger", type: "weapon", damage: "1d4" },
-  sword: { name: "Sword", type: "weapon", damage: "1d8" },
-  spear: { name: "Spear", type: "weapon", damage: "1d6" },
-  bow: { name: "Bow", type: "weapon", damage: "1d6" },
-  arrow: { name: "Arrow", type: "ammo" },
-};
 
 function getDefaultMonsters() {
   return {
@@ -219,25 +217,21 @@ function loadMonstersData() {
   localStorage.setItem("monsters", JSON.stringify(monsters));
 }
 
-// --- Utilities ---
-function roll(sides) { return Math.floor(Math.random() * sides) + 1; }
-function rollDice(str) {
-  // Parse "NdS" or "NdS + extra"
-  const match = str.match(/(\d+)d(\d+)/);
-  if (!match) return 0;
-  let total = 0;
-  for (let i = 0; i < parseInt(match[1]); i++) total += roll(parseInt(match[2]));
-  return total;
-}
-function mod(score) { return Math.floor((score - 10) / 2); }
-function modStr(m) { return m >= 0 ? "+" + m : "" + m; }
-
 // --- State ---
 let adventures = [];
 let characters = [];
 let equipment = {};
-let merchant = { gold: 100, inventory: [] };
+let merchant = { gold: DEFAULT_GOLD, inventory: [] };
 let partyIds = [];
+let completedAdventures = [];
+
+function loadCompletedAdventures() {
+  try { completedAdventures = JSON.parse(localStorage.getItem("completedAdventures")) || []; } catch(e) { completedAdventures = []; }
+}
+
+function saveCompletedAdventures() {
+  localStorage.setItem("completedAdventures", JSON.stringify(completedAdventures));
+}
 
 let combatState = null; // null when not running
 let selectedCharIdx = null;
@@ -247,7 +241,7 @@ function loadAll() {
   try { adventures = JSON.parse(localStorage.getItem("adventures")) || []; } catch(e) { adventures = []; }
   try { characters = JSON.parse(localStorage.getItem("characters")) || []; } catch(e) { characters = []; }
   try { equipment = JSON.parse(localStorage.getItem("equipment")) || {}; } catch(e) { equipment = {}; }
-  try { merchant = JSON.parse(localStorage.getItem("merchant")) || { gold: 100, inventory: [] }; } catch(e) {}
+  try { merchant = JSON.parse(localStorage.getItem("merchant")) || { gold: DEFAULT_GOLD, inventory: [] }; } catch(e) {}
   try { partyIds = JSON.parse(localStorage.getItem("party")) || []; } catch(e) { partyIds = []; }
   loadMonstersData();
   // Backfill xp/level/attributePoints for existing characters
@@ -260,7 +254,7 @@ function loadAll() {
 
 function calcAC(char) {
   const eq = equipment[char.id] || { weapon: null, armor: null, items: [] };
-  let ac = 10 + mod(char.stats[1]);
+  let ac = BASE_AC + mod(char.stats[1]);
   if (eq.armor && ITEMS[eq.armor]) ac += ITEMS[eq.armor].ac;
   return ac;
 }
@@ -306,6 +300,7 @@ function renderAdventureSelect() {
   const sel = document.getElementById("adv-select");
   sel.innerHTML = '<option value="">-- Select Adventure --</option>';
   adventures.forEach(a => {
+    if (completedAdventures.indexOf(a.id) !== -1) return;
     const opt = document.createElement("option");
     opt.value = a.id;
     opt.textContent = a.name + " (" + a.encounters.length + " enc)";
@@ -376,7 +371,7 @@ function renderCharDetail() {
     document.getElementById("char-ascii").textContent = p.ascii;
     document.getElementById("char-stats").innerHTML =
       '<p><span class="label">Name:</span> <span class="val">' + p.name + '</span></p>' +
-      '<p><span class="label">Level:</span> <span class="val">' + p.level + '</span> <span class="label">XP:</span> <span class="val">' + p.xp + ' / ' + (p.level * 10) + '</span></p>' +
+      '<p><span class="label">Level:</span> <span class="val">' + p.level + '</span> <span class="label">XP:</span> <span class="val">' + p.xp + ' / ' + (p.level * XP_PER_LEVEL) + '</span></p>' +
       '<p><span class="label">HP:</span> <span class="val">' + p.hp + ' / ' + p.maxHp + '</span></p>' +
       '<p><span class="label">AC:</span> <span class="val">' + p.ac + '</span></p>' +
       '<p><span class="label">STR:</span> <span class="val">' + p.stats[0] + ' (' + modStr(mod(p.stats[0])) + ')</span></p>' +
@@ -428,7 +423,7 @@ function renderMonDetail() {
       '<p><span class="label">AC:</span> <span class="val">' + m.ac + '</span></p>' +
       '<p><span class="label">Atk Bonus:</span> <span class="val">+' + m.atk + '</span></p>' +
       '<p><span class="label">Damage:</span> <span class="val">' + m.dmgStr + '</span></p>' +
-      (m.poison ? '<p><span class="val" style="color:#50c878">POISON (CON DC 12)</span></p>' : '');
+      (m.poison ? '<p><span class="val" style="color:#50c878">POISON (CON DC ' + POISON_DC + ')</span></p>' : '');
     return;
   }
   document.getElementById("mon-empty").style.display = "block";
@@ -505,8 +500,8 @@ function livingMonsters() { return combatState.monsters.filter(m => m.hp > 0); }
 
 function charAttack(attacker, defender) {
   // Check if should drink potion
-  if (attacker.hp <= attacker.maxHp * 0.5 && attacker.potions > 0) {
-    const heal = rollDice("1d6") + 2;
+  if (attacker.hp <= attacker.maxHp * POTION_USE_THRESHOLD && attacker.potions > 0) {
+    const heal = rollDice(POTION_HEAL_DICE) + POTION_HEAL_BONUS;
     const oldHp = attacker.hp;
     attacker.hp = Math.min(attacker.maxHp, attacker.hp + heal);
     attacker.potions--;
@@ -527,12 +522,12 @@ function charAttack(attacker, defender) {
       dmg = rollDice(attacker.weaponDamage) + strMod;
     } else {
       weaponUsed = "Unarmed";
-      dmg = rollDice("1d2") + strMod;
+      dmg = rollDice(UNARMED_DAMAGE) + strMod;
     }
   } else if (attacker.weaponDamage) {
     dmg = rollDice(attacker.weaponDamage) + strMod;
   } else {
-    dmg = rollDice("1d2") + strMod;
+    dmg = rollDice(UNARMED_DAMAGE) + strMod;
   }
 
   const atkRoll = roll(20) + strMod;
@@ -550,7 +545,7 @@ function charAttack(attacker, defender) {
         if (xpEach > 0) {
           living.forEach(function(p) {
             p.xp += xpEach;
-            var needed = p.level * 10;
+            var needed = p.level * XP_PER_LEVEL;
             if (p.xp >= needed) {
               p.xp = 0;
               p.level++;
@@ -581,11 +576,11 @@ function monsterAttack(attacker, defender) {
       // Poison save
       const conMod = mod(defender.stats[2]);
       const saveRoll = roll(20) + conMod;
-      if (saveRoll < 12) {
+      if (saveRoll < POISON_DC) {
         defender.hp = 0;
-        logMsg("!! POISON !! " + defender.name + " fails CON save (rolled " + saveRoll + " vs DC 12) - INSTANT DEATH!", "log-death");
+        logMsg("!! POISON !! " + defender.name + " fails CON save (rolled " + saveRoll + " vs DC " + POISON_DC + ") - INSTANT DEATH!", "log-death");
       } else {
-        logMsg(defender.name + " resists the poison! (CON save " + saveRoll + " vs DC 12)", "log-info");
+        logMsg(defender.name + " resists the poison! (CON save " + saveRoll + " vs DC " + POISON_DC + ")", "log-info");
       }
     }
   } else {
@@ -713,6 +708,12 @@ async function startAdventure() {
     logMsg("=== ADVENTURE COMPLETE! ===", "log-result");
     logMsg("Gold earned: " + combatState.goldEarned + "g", "log-result");
 
+    // Mark adventure as completed
+    if (completedAdventures.indexOf(advId) === -1) {
+      completedAdventures.push(advId);
+      saveCompletedAdventures();
+    }
+
     // Add gold to merchant
     merchant.gold += combatState.goldEarned;
     localStorage.setItem("merchant", JSON.stringify(merchant));
@@ -768,6 +769,7 @@ async function startAdventure() {
   combatState = null;
   document.getElementById("start-btn").disabled = false;
   document.getElementById("adv-select").disabled = false;
+  renderAdventureSelect();
   renderAll();
 }
 
@@ -793,7 +795,15 @@ document.getElementById("adv-select").addEventListener("change", () => {
 
 document.getElementById("start-btn").addEventListener("click", startAdventure);
 
+document.getElementById("reset-adv-btn").addEventListener("click", function() {
+  if (!confirm("Reset all completed adventures? They will reappear in the dropdown.")) return;
+  completedAdventures = [];
+  localStorage.removeItem("completedAdventures");
+  renderAdventureSelect();
+});
+
 loadAll();
+loadCompletedAdventures();
 renderAdventureSelect();
 renderAll();
 </script>

@@ -199,17 +199,12 @@ button.action:disabled { opacity: 0.4; cursor: default; }
 </div>
 
 <script src="nav.js"></script>
+<script src="constants.js"></script>
 <script>
-const ATTR_NAMES = ["STR","DEX","CON","INT","WIS","CHA"];
-const ATTR_FULL = ["Strength","Dexterity","Constitution","Intelligence","Wisdom","Charisma"];
-
 let characters = [];
 let partyIds = [];
 let merchant = { gold: 0, inventory: [] };
 let selectedId = null;
-
-function mod(score) { return Math.floor((score - 10) / 2); }
-function modStr(m) { return m >= 0 ? "+" + m : "" + m; }
 
 function loadState() {
   try { characters = JSON.parse(localStorage.getItem("characters")) || []; } catch(e) { characters = []; }
@@ -227,7 +222,7 @@ function showMsg(text, type) {
   const el = document.getElementById("msg");
   el.textContent = text;
   el.className = "msg " + type;
-  setTimeout(() => { el.className = "msg"; }, 2000);
+  setTimeout(() => { el.className = "msg"; }, MSG_TIMEOUT);
 }
 
 function renderGold() {
@@ -301,7 +296,7 @@ function renderCharPanel() {
 
 function renderRestPanel() {
   const partyCount = partyIds.filter(pid => characters.some(ch => ch.id === pid)).length;
-  const cost = partyCount;
+  const cost = partyCount * REST_COST_PER_CHAR;
   document.getElementById("cost-display").textContent = "Cost: " + cost + "g";
   document.getElementById("rest-btn").disabled = partyCount === 0;
 }
@@ -316,7 +311,7 @@ function render() {
 document.getElementById("rest-btn").addEventListener("click", () => {
   const partyChars = partyIds.map(pid => characters.find(ch => ch.id === pid)).filter(Boolean);
   if (partyChars.length === 0) return;
-  const cost = partyChars.length;
+  const cost = partyChars.length * REST_COST_PER_CHAR;
   if (merchant.gold < cost) {
     showMsg("Not enough gold! Need " + cost + "g, have " + merchant.gold + "g.", "error");
     return;
@@ -324,7 +319,7 @@ document.getElementById("rest-btn").addEventListener("click", () => {
 
   merchant.gold -= cost;
   partyChars.forEach(c => {
-    c.hp = Math.min(c.maxHp, c.hp + 1);
+    c.hp = Math.min(c.maxHp, c.hp + REST_HEAL);
   });
 
   saveState();

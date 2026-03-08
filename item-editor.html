@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Item Editor</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Courier New', monospace;
+  background: #1a1a2e;
+  color: #e0e0e0;
+  padding: 20px;
+}
+h1 {
+  text-align: center;
+  color: #c4a747;
+  margin-bottom: 20px;
+  font-size: 28px;
+}
+.container {
+  display: flex;
+  gap: 20px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+.panel {
+  background: #16213e;
+  border: 2px solid #0f3460;
+  padding: 20px;
+  border-radius: 8px;
+}
+.panel h2 {
+  color: #c4a747;
+  margin-bottom: 12px;
+  font-size: 18px;
+  border-bottom: 1px solid #0f3460;
+  padding-bottom: 8px;
+}
+.list-panel {
+  width: 240px;
+  flex-shrink: 0;
+}
+.editor-panel {
+  width: 380px;
+  flex-shrink: 0;
+}
+.preview-panel {
+  flex: 1;
+}
+.item-list {
+  list-style: none;
+  max-height: 500px;
+  overflow-y: auto;
+}
+.item-list li {
+  padding: 8px 10px;
+  cursor: pointer;
+  border-bottom: 1px solid #0f3460;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.item-list li:hover { background: #1a1a4e; }
+.item-list li.selected { background: #0f3460; color: #c4a747; }
+.item-list li .delete-btn {
+  background: #8b0000;
+  color: #e0e0e0;
+  border: none;
+  font-family: 'Courier New', monospace;
+  cursor: pointer;
+  padding: 2px 6px;
+  font-size: 12px;
+  border-radius: 3px;
+}
+.item-list li .delete-btn:hover { background: #a00; }
+button.action {
+  font-family: 'Courier New', monospace;
+  background: #0f3460;
+  color: #c4a747;
+  border: 2px solid #c4a747;
+  padding: 10px 16px;
+  cursor: pointer;
+  font-size: 14px;
+  border-radius: 4px;
+  margin-top: 12px;
+  width: 100%;
+}
+button.action:hover { background: #1a1a4e; }
+.field { margin-bottom: 12px; }
+.field label {
+  display: block;
+  font-size: 11px;
+  color: #888;
+  margin-bottom: 4px;
+}
+.field input, .field textarea, .field select {
+  font-family: 'Courier New', monospace;
+  background: #111;
+  color: #e0e0e0;
+  border: 1px solid #0f3460;
+  padding: 6px 8px;
+  width: 100%;
+  border-radius: 3px;
+  font-size: 13px;
+}
+.field textarea { resize: vertical; min-height: 50px; }
+.ascii-art {
+  background: #111;
+  padding: 10px;
+  border: 1px solid #333;
+  white-space: pre;
+  font-size: 14px;
+  line-height: 1.2;
+  color: #adf;
+  margin-bottom: 12px;
+}
+.preview-stats p {
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+.preview-stats .label { color: #888; }
+.preview-stats .val { color: #fff; }
+.empty-pane {
+  color: #555;
+  text-align: center;
+  padding: 60px 20px;
+  font-size: 16px;
+}
+.reset-btn {
+  font-family: 'Courier New', monospace;
+  background: #8b0000;
+  color: #e0e0e0;
+  border: 1px solid #a00;
+  padding: 4px 14px;
+  cursor: pointer;
+  font-size: 13px;
+  border-radius: 4px;
+  vertical-align: middle;
+  margin-left: 12px;
+}
+.reset-btn:hover { background: #a00; }
+</style>
+</head>
+<body>
+
+<h1>-- Item Editor -- <button class="reset-btn" id="reset-btn">Reset</button></h1>
+
+<div class="container">
+  <div class="panel list-panel">
+    <h2>Items</h2>
+    <ul class="item-list" id="item-list"></ul>
+    <button class="action" id="new-item-btn">+ New Item</button>
+  </div>
+
+  <div class="panel editor-panel">
+    <div class="empty-pane" id="editor-empty">Select or create an item.</div>
+    <div id="editor-display" style="display:none">
+      <div class="field">
+        <label>NAME</label>
+        <input type="text" id="item-name" placeholder="Item name...">
+      </div>
+      <div class="field">
+        <label>TYPE</label>
+        <select id="item-type">
+          <option value="weapon">Weapon</option>
+          <option value="armor">Armor</option>
+          <option value="consumable">Consumable</option>
+          <option value="ammo">Ammo</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>PRICE</label>
+        <input type="number" id="item-price" min="0" value="0">
+      </div>
+      <div class="field" id="field-damage">
+        <label>DAMAGE (dice expr)</label>
+        <input type="text" id="item-damage" placeholder="e.g. 1d8">
+      </div>
+      <div class="field" id="field-ac">
+        <label>AC BONUS</label>
+        <input type="number" id="item-ac" min="0" value="0">
+      </div>
+      <div class="field" id="field-effect">
+        <label>EFFECT</label>
+        <input type="text" id="item-effect" placeholder="e.g. Restore 1d6 + 2 HP">
+      </div>
+      <div class="field">
+        <label>DESCRIPTION</label>
+        <textarea id="item-desc" placeholder="Item description..."></textarea>
+      </div>
+      <div class="field">
+        <label>ASCII ART</label>
+        <textarea id="item-ascii" style="min-height:120px;font-size:12px;line-height:1.2;" placeholder="ASCII art..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel preview-panel">
+    <h2>Preview</h2>
+    <div class="empty-pane" id="preview-empty">Select an item to preview.</div>
+    <div id="preview-display" style="display:none">
+      <div class="ascii-art" id="preview-ascii"></div>
+      <div class="preview-stats" id="preview-stats"></div>
+    </div>
+  </div>
+</div>
+
+<script src="nav.js"></script>
+<script src="constants.js"></script>
+<script>
+function getDefaultItems() {
+  return JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+}
+
+function makeKey(name) {
+  return name.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+}
+
+let items = {};
+let selectedKey = null;
+
+function loadItems() {
+  const saved = localStorage.getItem("customItems");
+  if (saved) {
+    try { items = JSON.parse(saved); } catch(e) { items = {}; }
+  }
+  if (!saved || Object.keys(items).length === 0) {
+    items = getDefaultItems();
+    saveItems();
+  }
+}
+
+function saveItems() {
+  localStorage.setItem("customItems", JSON.stringify(items));
+  // Also update the live ITEMS object so other pages pick up changes
+  Object.keys(ITEMS).forEach(function(k) { delete ITEMS[k]; });
+  Object.keys(items).forEach(function(k) { ITEMS[k] = items[k]; });
+}
+
+function renderList() {
+  const list = document.getElementById("item-list");
+  list.innerHTML = "";
+  Object.keys(items).forEach(key => {
+    const item = items[key];
+    const li = document.createElement("li");
+    if (key === selectedKey) li.classList.add("selected");
+
+    const span = document.createElement("span");
+    span.textContent = item.name;
+    span.onclick = () => { selectedKey = key; render(); };
+
+    const del = document.createElement("button");
+    del.className = "delete-btn";
+    del.textContent = "X";
+    del.onclick = (e) => {
+      e.stopPropagation();
+      delete items[key];
+      if (selectedKey === key) selectedKey = null;
+      saveItems();
+      render();
+    };
+
+    li.appendChild(span);
+    li.appendChild(del);
+    list.appendChild(li);
+  });
+}
+
+function updateTypeFields(type) {
+  document.getElementById("field-damage").style.display = type === "weapon" ? "block" : "none";
+  document.getElementById("field-ac").style.display = type === "armor" ? "block" : "none";
+  document.getElementById("field-effect").style.display = type === "consumable" ? "block" : "none";
+}
+
+function renderEditor() {
+  if (!selectedKey || !items[selectedKey]) {
+    document.getElementById("editor-empty").style.display = "block";
+    document.getElementById("editor-display").style.display = "none";
+    return;
+  }
+  document.getElementById("editor-empty").style.display = "none";
+  document.getElementById("editor-display").style.display = "block";
+
+  const item = items[selectedKey];
+  document.getElementById("item-name").value = item.name;
+  document.getElementById("item-type").value = item.type || "weapon";
+  document.getElementById("item-price").value = item.price || 0;
+  document.getElementById("item-damage").value = item.damage || "";
+  document.getElementById("item-ac").value = item.ac || 0;
+  document.getElementById("item-effect").value = item.effect || "";
+  document.getElementById("item-desc").value = item.desc || "";
+  document.getElementById("item-ascii").value = item.ascii || "";
+
+  updateTypeFields(item.type || "weapon");
+}
+
+function renderPreview() {
+  if (!selectedKey || !items[selectedKey]) {
+    document.getElementById("preview-empty").style.display = "block";
+    document.getElementById("preview-display").style.display = "none";
+    return;
+  }
+  document.getElementById("preview-empty").style.display = "none";
+  document.getElementById("preview-display").style.display = "block";
+
+  const item = items[selectedKey];
+  document.getElementById("preview-ascii").textContent = item.ascii || "???";
+
+  let html = '';
+  html += '<p><span class="label">Name:</span> <span class="val">' + item.name + '</span></p>';
+  html += '<p><span class="label">Type:</span> <span class="val">' + (item.type || "weapon") + '</span></p>';
+  html += '<p><span class="label">Price:</span> <span class="val">' + (item.price || 0) + 'g</span></p>';
+  if (item.type === "weapon") {
+    html += '<p><span class="label">Damage:</span> <span class="val">' + (item.damage || "-") + '</span></p>';
+  }
+  if (item.type === "armor") {
+    html += '<p><span class="label">AC Bonus:</span> <span class="val">+' + (item.ac || 0) + '</span></p>';
+  }
+  if (item.type === "consumable") {
+    html += '<p><span class="label">Effect:</span> <span class="val">' + (item.effect || "-") + '</span></p>';
+  }
+  if (item.desc) {
+    html += '<p style="margin-top:8px"><span class="label">Description:</span></p>';
+    html += '<p><span class="val" style="color:#aaa">' + item.desc + '</span></p>';
+  }
+  document.getElementById("preview-stats").innerHTML = html;
+}
+
+function render() {
+  renderList();
+  renderEditor();
+  renderPreview();
+}
+
+function autoSaveField(fieldId, prop, parser) {
+  document.getElementById(fieldId).addEventListener("input", () => {
+    if (!selectedKey || !items[selectedKey]) return;
+    const val = document.getElementById(fieldId).value;
+    items[selectedKey][prop] = parser ? parser(val) : val;
+
+    // Handle name change: re-key the item
+    if (prop === "name") {
+      const newKey = makeKey(val);
+      if (newKey && newKey !== selectedKey && !items[newKey]) {
+        items[newKey] = items[selectedKey];
+        delete items[selectedKey];
+        selectedKey = newKey;
+        renderList();
+      }
+    }
+
+    saveItems();
+    renderPreview();
+  });
+}
+
+autoSaveField("item-name", "name");
+autoSaveField("item-price", "price", v => parseInt(v) || 0);
+autoSaveField("item-damage", "damage");
+autoSaveField("item-ac", "ac", v => parseInt(v) || 0);
+autoSaveField("item-effect", "effect");
+autoSaveField("item-desc", "desc");
+autoSaveField("item-ascii", "ascii");
+
+document.getElementById("item-type").addEventListener("change", () => {
+  if (!selectedKey || !items[selectedKey]) return;
+  const newType = document.getElementById("item-type").value;
+  const item = items[selectedKey];
+  item.type = newType;
+
+  // Clear inapplicable properties
+  if (newType !== "weapon") delete item.damage;
+  if (newType !== "armor") delete item.ac;
+  if (newType !== "consumable") delete item.effect;
+
+  updateTypeFields(newType);
+  saveItems();
+  renderPreview();
+});
+
+document.getElementById("new-item-btn").addEventListener("click", () => {
+  let name = "New Item";
+  let key = makeKey(name);
+  let i = 1;
+  while (items[key]) { name = "New Item " + (++i); key = makeKey(name); }
+  items[key] = {
+    name: name,
+    price: 10,
+    type: "weapon",
+    damage: "1d4",
+    desc: "",
+    ascii: "  ???  \n  ???  \n  ???  ",
+  };
+  selectedKey = key;
+  saveItems();
+  render();
+  document.getElementById("item-name").focus();
+});
+
+document.getElementById("reset-btn").addEventListener("click", () => {
+  if (!confirm("Reset all items to defaults? This cannot be undone.")) return;
+  items = getDefaultItems();
+  selectedKey = null;
+  saveItems();
+  render();
+});
+
+loadItems();
+render();
+</script>
+
+</body>
+</html>

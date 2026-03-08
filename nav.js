@@ -8,7 +8,9 @@
     { name: "Resting", file: "resting.html" },
     { name: "Map", file: "map.html" },
     { name: "Monster Editor", file: "monster-editor.html" },
+    { name: "Item Editor", file: "item-editor.html" },
     { name: "Adventure Editor", file: "adventure-editor.html" },
+    { name: "Settings", file: "settings.html" },
   ];
 
   const current = location.pathname.split("/").pop();

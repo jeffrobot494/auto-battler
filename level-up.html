@@ -217,16 +217,11 @@ h1 {
 </div>
 
 <script src="nav.js"></script>
+<script src="constants.js"></script>
 <script>
-const ATTR_NAMES = ["STR","DEX","CON","INT","WIS","CHA"];
-const ATTR_FULL = ["Strength","Dexterity","Constitution","Intelligence","Wisdom","Charisma"];
-
 let characters = [];
 let partyIds = [];
 let selectedId = null;
-
-function mod(score) { return Math.floor((score - 10) / 2); }
-function modStr(m) { return m >= 0 ? "+" + m : "" + m; }
 
 function loadState() {
   try { characters = JSON.parse(localStorage.getItem("characters")) || []; } catch(e) { characters = []; }
@@ -283,7 +278,7 @@ function renderCharPanel() {
   document.getElementById("char-details").textContent =
     "Level " + (c.level || 1) + " " + (c.sex === "M" ? "Male" : "Female") + ", Age " + c.age;
 
-  const needed = (c.level || 1) * 10;
+  const needed = (c.level || 1) * XP_PER_LEVEL;
   const xp = c.xp || 0;
   const pct = Math.min(100, Math.floor((xp / needed) * 100));
   document.getElementById("xp-label").textContent = "XP: " + xp + " / " + needed;
@@ -336,7 +331,7 @@ function allocateStat(statIdx) {
 
   // Recalc AC if DEX changed
   if (statIdx === 1) {
-    c.ac = 10 + mod(c.stats[1]);
+    c.ac = BASE_AC + mod(c.stats[1]);
   }
 
   saveCharacters();

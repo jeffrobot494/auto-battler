@@ -247,29 +247,19 @@ h1 {
 </div>
 
 <script src="nav.js"></script>
+<script src="constants.js"></script>
 <script>
-const ITEMS = {
-  health_potion: { name: "Health Potion", type: "consumable" },
-  leather_armor: { name: "Leather Armor", type: "armor", ac: 2 },
-  chainmail_armor: { name: "Chainmail Armor", type: "armor", ac: 4 },
-  platemail_armor: { name: "Platemail Armor", type: "armor", ac: 6 },
-  dagger: { name: "Dagger", type: "weapon", damage: "1d4" },
-  sword: { name: "Sword", type: "weapon", damage: "1d8" },
-  spear: { name: "Spear", type: "weapon", damage: "1d6" },
-  bow: { name: "Bow", type: "weapon", damage: "1d6" },
-  arrow: { name: "Arrow", type: "ammo" },
-};
 
 let characters = [];
 let partyIds = [];
-let merchant = { gold: 100, inventory: [] };
+let merchant = { gold: DEFAULT_GOLD, inventory: [] };
 let equipment = {}; // { charId: { weapon: key|null, armor: key|null, items: [{key, qty}] } }
 let selectedCharId = null;
 
 function loadState() {
   try { characters = JSON.parse(localStorage.getItem("characters")) || []; } catch(e) { characters = []; }
   try { partyIds = JSON.parse(localStorage.getItem("party")) || []; } catch(e) { partyIds = []; }
-  try { merchant = JSON.parse(localStorage.getItem("merchant")) || { gold: 100, inventory: [] }; } catch(e) {}
+  try { merchant = JSON.parse(localStorage.getItem("merchant")) || { gold: DEFAULT_GOLD, inventory: [] }; } catch(e) {}
   try { equipment = JSON.parse(localStorage.getItem("equipment")) || {}; } catch(e) { equipment = {}; }
 }
 
@@ -283,13 +273,9 @@ function getCharEquip(id) {
   return equipment[id];
 }
 
-function mod(score) { return Math.floor((score - 10) / 2); }
-function modStr(m) { return m >= 0 ? "+" + m : "" + m; }
-const ATTR_NAMES = ["STR","DEX","CON","INT","WIS","CHA"];
-
 function calcAC(char) {
   const eq = getCharEquip(char.id);
-  let ac = 10 + mod(char.stats[1]);
+  let ac = BASE_AC + mod(char.stats[1]);
   if (eq.armor && ITEMS[eq.armor]) ac += ITEMS[eq.armor].ac;
   return ac;
 }

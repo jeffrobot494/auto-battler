@@ -175,163 +175,12 @@ button.action:disabled {
 </div>
 
 <script src="nav.js"></script>
+<script src="constants.js"></script>
 <script>
-const ITEMS = {
-  health_potion: {
-    name: "Health Potion",
-    price: 25,
-    type: "consumable",
-    effect: "Restore 1d6 + 2 HP",
-    desc: "A small glass vial filled with a swirling red liquid. Heals wounds upon consumption.",
-    ascii: [
-      "     ___     ",
-      "    |   |    ",
-      "    |   |    ",
-      "   _|   |_   ",
-      "  |  ~~~  |  ",
-      "  |  ~~~  |  ",
-      "  |  ~~~  |  ",
-      "  |_______|  ",
-    ].join("\n"),
-  },
-  leather_armor: {
-    name: "Leather Armor",
-    price: 50,
-    type: "armor",
-    ac: 2,
-    desc: "Tough but flexible armor made from boiled leather. Offers basic protection without hindering movement.",
-    ascii: [
-      "   _______   ",
-      "  /       \\  ",
-      " |  /   \\  | ",
-      " | |     | | ",
-      " | |     | | ",
-      " |  \\   /  | ",
-      "  \\___|___/  ",
-      "    |   |    ",
-    ].join("\n"),
-  },
-  chainmail_armor: {
-    name: "Chainmail Armor",
-    price: 150,
-    type: "armor",
-    ac: 4,
-    desc: "Interlocking metal rings woven into a sturdy shirt. Good protection for the battlefield.",
-    ascii: [
-      "   _______   ",
-      "  /ooooooo\\  ",
-      " |ooooooooo| ",
-      " |ooooooooo| ",
-      " |ooooooooo| ",
-      " |ooooooooo| ",
-      "  \\_______/  ",
-      "    |ooo|    ",
-    ].join("\n"),
-  },
-  platemail_armor: {
-    name: "Platemail Armor",
-    price: 500,
-    type: "armor",
-    ac: 6,
-    desc: "Heavy plates of forged steel riveted together. The finest protection gold can buy.",
-    ascii: [
-      "   _======_  ",
-      "  /|[][][][\\  ",
-      " |=|[][][][|=|",
-      " |=|[][][][|=|",
-      " |=|[][][][|=|",
-      " |=|[][][][|=|",
-      "  \\|_[][][_|/ ",
-      "    |=[]=|   ",
-    ].join("\n"),
-  },
-  dagger: {
-    name: "Dagger",
-    price: 25,
-    type: "weapon",
-    damage: "1d4",
-    desc: "A short, sharp blade easily concealed. Quick to draw and deadly up close.",
-    ascii: [
-      "        /|   ",
-      "       / |   ",
-      "      /  |   ",
-      "     /   |   ",
-      "    /   /    ",
-      "   /   /     ",
-      "  |___|      ",
-      "    |        ",
-    ].join("\n"),
-  },
-  sword: {
-    name: "Sword",
-    price: 75,
-    type: "weapon",
-    damage: "1d8",
-    desc: "A well-balanced longsword with a keen edge. The standard weapon of any respectable fighter.",
-    ascii: [
-      "        /|   ",
-      "       / |   ",
-      "      /  |   ",
-      "     /   |   ",
-      "    /   /    ",
-      "   /   /     ",
-      " _/___/___   ",
-      "  |_____|    ",
-      "    | |      ",
-      "    |_|      ",
-    ].join("\n"),
-  },
-  spear: {
-    name: "Spear",
-    price: 35,
-    type: "weapon",
-    damage: "1d6",
-    desc: "A long wooden shaft tipped with a sharpened iron point. Keeps enemies at a distance.",
-    ascii: [
-      "     /\\      ",
-      "    /  \\     ",
-      "   / /\\ \\    ",
-      "    |  |     ",
-      "    |  |     ",
-      "    |  |     ",
-      "    |  |     ",
-      "    |  |     ",
-      "    |  |     ",
-      "    |__|     ",
-    ].join("\n"),
-  },
-  bow: {
-    name: "Bow",
-    price: 50,
-    type: "weapon",
-    damage: "1d6",
-    desc: "A sturdy shortbow carved from yew. Requires arrows to use.",
-    ascii: [
-      "      )      ",
-      "     /|      ",
-      "    / |      ",
-      "   (  |      ",
-      "    \\ |      ",
-      "     \\|      ",
-      "      )      ",
-    ].join("\n"),
-  },
-  arrow: {
-    name: "Arrow",
-    price: 1,
-    type: "ammo",
-    desc: "A simple wooden arrow with an iron tip and feathered fletching. Ammunition for bows.",
-    ascii: [
-      "             ",
-      "        -->  ",
-      "             ",
-    ].join("\n"),
-  },
-};
 
 const SHOP_KEYS = Object.keys(ITEMS);
 
-let gold = 100;
+let gold = DEFAULT_GOLD;
 let inventory = []; // [{key, qty}]
 let selectedShop = null;
 let selectedInv = null;
@@ -356,7 +205,7 @@ function showMsg(text, type) {
   const el = document.getElementById("msg");
   el.textContent = text;
   el.className = "msg " + type;
-  setTimeout(() => { el.className = "msg"; }, 2000);
+  setTimeout(() => { el.className = "msg"; }, MSG_TIMEOUT);
 }
 
 function renderGold() {
@@ -404,7 +253,7 @@ function renderInventory() {
 
     const price = document.createElement("span");
     price.className = "price";
-    price.textContent = Math.floor(item.price / 2) + "g";
+    price.textContent = Math.floor(item.price * SELL_PRICE_RATIO) + "g";
 
     li.appendChild(name);
     li.appendChild(price);
@@ -493,7 +342,7 @@ document.getElementById("sell-btn").addEventListener("click", () => {
   if (selectedInv === null || !inventory[selectedInv]) return;
   const entry = inventory[selectedInv];
   const item = ITEMS[entry.key];
-  const sellPrice = Math.floor(item.price / 2);
+  const sellPrice = Math.floor(item.price * SELL_PRICE_RATIO);
   gold += sellPrice;
   entry.qty--;
   if (entry.qty <= 0) {
@@ -507,14 +356,14 @@ document.getElementById("sell-btn").addEventListener("click", () => {
 });
 
 document.getElementById("add-gold-btn").addEventListener("click", () => {
-  gold += 100;
+  gold += DEFAULT_GOLD;
   saveState();
   render();
 });
 
 document.getElementById("reset-btn").addEventListener("click", () => {
   if (!confirm("Reset merchant gold and inventory? This cannot be undone.")) return;
-  gold = 100;
+  gold = DEFAULT_GOLD;
   inventory = [];
   selectedShop = null;
   selectedInv = null;

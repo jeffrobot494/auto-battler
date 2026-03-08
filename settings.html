@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Settings</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Courier New', monospace;
+  background: #1a1a2e;
+  color: #e0e0e0;
+  padding: 20px;
+}
+h1 {
+  text-align: center;
+  color: #c4a747;
+  margin-bottom: 6px;
+  font-size: 28px;
+}
+.title-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.msg {
+  text-align: center;
+  padding: 8px;
+  margin-bottom: 10px;
+  border-radius: 4px;
+  font-size: 13px;
+  display: none;
+  max-width: 800px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.msg.success { background: #1a3a1a; color: #5a5; display: block; }
+.msg.error { background: #3a1a1a; color: #a55; display: block; }
+.settings-container {
+  max-width: 800px;
+  margin: 0 auto;
+}
+.panel {
+  background: #16213e;
+  border: 2px solid #0f3460;
+  padding: 20px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+.panel h2 {
+  color: #c4a747;
+  margin-bottom: 12px;
+  font-size: 18px;
+  border-bottom: 1px solid #0f3460;
+  padding-bottom: 8px;
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #0f3460;
+}
+.setting-row:last-child { border-bottom: none; }
+.setting-label {
+  width: 200px;
+  flex-shrink: 0;
+  font-size: 14px;
+  color: #e0e0e0;
+}
+.setting-input {
+  width: 120px;
+  flex-shrink: 0;
+}
+.setting-input input {
+  font-family: 'Courier New', monospace;
+  background: #111;
+  color: #fff;
+  border: 1px solid #0f3460;
+  padding: 6px 8px;
+  border-radius: 4px;
+  font-size: 14px;
+  width: 100%;
+}
+.setting-input input:focus {
+  outline: none;
+  border-color: #c4a747;
+}
+.setting-desc {
+  flex: 1;
+  font-size: 11px;
+  color: #888;
+}
+button.action {
+  font-family: 'Courier New', monospace;
+  background: #0f3460;
+  color: #c4a747;
+  border: 2px solid #c4a747;
+  padding: 10px 16px;
+  cursor: pointer;
+  font-size: 14px;
+  border-radius: 4px;
+}
+button.action:hover { background: #1a1a4e; }
+button.save-btn {
+  width: 100%;
+  font-size: 16px;
+  padding: 12px;
+}
+button.reset-btn {
+  font-size: 12px;
+  padding: 6px 12px;
+}
+</style>
+</head>
+<body>
+
+<div class="title-row">
+  <h1>-- Settings --</h1>
+  <button class="action reset-btn" id="reset-btn">Reset Defaults</button>
+</div>
+<div class="msg" id="msg"></div>
+
+<div class="settings-container">
+  <div class="panel" id="balance-panel">
+    <h2>Game Balance</h2>
+  </div>
+
+  <div class="panel" id="chargen-panel">
+    <h2>Character Generation</h2>
+  </div>
+
+  <button class="action save-btn" id="save-btn">Save Settings</button>
+</div>
+
+<script src="nav.js"></script>
+<script src="constants.js"></script>
+<script>
+var SETTINGS_META = [
+  { key: "MAX_PARTY_SIZE", label: "Max Party Size", type: "number", group: "balance", min: 1, max: 20 },
+  { key: "DEFAULT_GOLD", label: "Starting Gold", type: "number", group: "balance", min: 0 },
+  { key: "BASE_AC", label: "Base Armor Class", type: "number", group: "balance", min: 0, max: 30 },
+  { key: "XP_PER_LEVEL", label: "XP Per Level", type: "number", group: "balance", min: 1 },
+  { key: "SELL_PRICE_RATIO", label: "Sell Price Ratio", type: "number", group: "balance", min: 0, max: 1, step: 0.1 },
+  { key: "POISON_DC", label: "Poison DC", type: "number", group: "balance", min: 1, max: 30 },
+  { key: "UNARMED_DAMAGE", label: "Unarmed Damage", type: "text", group: "balance" },
+  { key: "POTION_HEAL_DICE", label: "Potion Heal Dice", type: "text", group: "balance" },
+  { key: "POTION_HEAL_BONUS", label: "Potion Heal Bonus", type: "number", group: "balance", min: 0 },
+  { key: "POTION_USE_THRESHOLD", label: "Potion Use Threshold", type: "number", group: "balance", min: 0, max: 1, step: 0.1 },
+  { key: "REST_HEAL", label: "Rest Heal Amount", type: "number", group: "balance", min: 1 },
+  { key: "REST_COST_PER_CHAR", label: "Rest Cost Per Char", type: "number", group: "balance", min: 0 },
+  { key: "MSG_TIMEOUT", label: "Message Timeout (ms)", type: "number", group: "balance", min: 500, max: 10000, step: 500 },
+  { key: "MIN_STAT_TOTAL", label: "Min Stat Total", type: "number", group: "chargen", min: 18, max: 108 },
+  { key: "MIN_HP", label: "Minimum HP", type: "number", group: "chargen", min: 1 },
+  { key: "FEMALE_STR_PENALTY", label: "Female STR Penalty", type: "number", group: "chargen", min: 0, max: 10 },
+  { key: "MALE_CHANCE", label: "Male Chance", type: "number", group: "chargen", min: 0, max: 1, step: 0.05 },
+  { key: "MIN_AGE", label: "Minimum Age", type: "number", group: "chargen", min: 1, max: 100 },
+  { key: "AGE_RANGE", label: "Age Range", type: "number", group: "chargen", min: 1, max: 100 },
+  { key: "HIRE_COST_MIN", label: "Min Hire Cost", type: "number", group: "chargen", min: 0 },
+  { key: "HIRE_COST_MAX", label: "Max Hire Cost", type: "number", group: "chargen", min: 1 },
+  { key: "HIRE_COST_QUALITY_DIVISOR", label: "Hire Quality Divisor", type: "number", group: "chargen", min: 1 },
+  { key: "HIRE_COST_HP_WEIGHT", label: "Hire HP Weight", type: "number", group: "chargen", min: 0 }
+];
+
+var SETTING_DESCS = {
+  MAX_PARTY_SIZE: "Maximum characters in the party",
+  DEFAULT_GOLD: "Gold when starting or resetting",
+  BASE_AC: "Base AC before DEX modifier",
+  XP_PER_LEVEL: "XP needed per level (multiplied by level)",
+  SELL_PRICE_RATIO: "Fraction of buy price when selling",
+  POISON_DC: "Difficulty class for poison saves",
+  UNARMED_DAMAGE: "Dice expression for unarmed attacks",
+  POTION_HEAL_DICE: "Dice expression for potion healing",
+  POTION_HEAL_BONUS: "Flat bonus to potion healing",
+  POTION_USE_THRESHOLD: "HP ratio for auto-using potions",
+  REST_HEAL: "HP restored per character per rest",
+  REST_COST_PER_CHAR: "Gold cost per character per rest",
+  MSG_TIMEOUT: "Duration status messages show",
+  MIN_STAT_TOTAL: "Min sum of all 6 stats (rerolls below)",
+  MIN_HP: "Min starting HP (rerolls below)",
+  FEMALE_STR_PENALTY: "STR penalty for female characters",
+  MALE_CHANCE: "Probability of generating male",
+  MIN_AGE: "Youngest possible character age",
+  AGE_RANGE: "Random range added to min age",
+  HIRE_COST_MIN: "Lowest possible hire cost in gold",
+  HIRE_COST_MAX: "Highest possible hire cost in gold",
+  HIRE_COST_QUALITY_DIVISOR: "Divisor for quality ratio in hire formula",
+  HIRE_COST_HP_WEIGHT: "Weight of HP in hire cost calculation"
+};
+
+function showMsg(text, type) {
+  var el = document.getElementById("msg");
+  el.textContent = text;
+  el.className = "msg " + type;
+  setTimeout(function() { el.className = "msg"; }, MSG_TIMEOUT);
+}
+
+function buildForm() {
+  var balancePanel = document.getElementById("balance-panel");
+  var chargenPanel = document.getElementById("chargen-panel");
+
+  SETTINGS_META.forEach(function(s) {
+    var row = document.createElement("div");
+    row.className = "setting-row";
+
+    var label = document.createElement("div");
+    label.className = "setting-label";
+    label.textContent = s.label;
+
+    var inputWrap = document.createElement("div");
+    inputWrap.className = "setting-input";
+    var input = document.createElement("input");
+    input.id = "setting-" + s.key;
+    input.type = s.type;
+    if (s.type === "number") {
+      if (s.min !== undefined) input.min = s.min;
+      if (s.max !== undefined) input.max = s.max;
+      if (s.step !== undefined) input.step = s.step;
+    }
+    inputWrap.appendChild(input);
+
+    var desc = document.createElement("div");
+    desc.className = "setting-desc";
+    desc.textContent = SETTING_DESCS[s.key] + " (default: " + GAME_DEFAULTS[s.key] + ")";
+
+    row.appendChild(label);
+    row.appendChild(inputWrap);
+    row.appendChild(desc);
+
+    if (s.group === "balance") {
+      balancePanel.appendChild(row);
+    } else {
+      chargenPanel.appendChild(row);
+    }
+  });
+}
+
+function loadSettings() {
+  SETTINGS_META.forEach(function(s) {
+    var input = document.getElementById("setting-" + s.key);
+    input.value = getGameSetting(s.key);
+  });
+}
+
+function saveSettings() {
+  var settings = {};
+  var errors = [];
+
+  SETTINGS_META.forEach(function(s) {
+    var input = document.getElementById("setting-" + s.key);
+    var val = input.value.trim();
+
+    if (s.type === "number") {
+      var num = Number(val);
+      if (val === "" || isNaN(num)) {
+        errors.push(s.label + ": must be a valid number");
+        return;
+      }
+      if (s.min !== undefined && num < s.min) {
+        errors.push(s.label + ": minimum is " + s.min);
+        return;
+      }
+      if (s.max !== undefined && num > s.max) {
+        errors.push(s.label + ": maximum is " + s.max);
+        return;
+      }
+      settings[s.key] = num;
+    } else {
+      if (!/^\d+d\d+$/.test(val)) {
+        errors.push(s.label + ': must be a dice expression (e.g. "1d6")');
+        return;
+      }
+      settings[s.key] = val;
+    }
+  });
+
+  if (settings.HIRE_COST_MIN !== undefined && settings.HIRE_COST_MAX !== undefined) {
+    if (settings.HIRE_COST_MIN > settings.HIRE_COST_MAX) {
+      errors.push("Min Hire Cost cannot exceed Max Hire Cost");
+    }
+  }
+
+  if (errors.length > 0) {
+    showMsg("Errors: " + errors.join("; "), "error");
+    return;
+  }
+
+  localStorage.setItem("gameSettings", JSON.stringify(settings));
+  showMsg("Settings saved! Changes take effect on page reload.", "success");
+}
+
+function resetDefaults() {
+  if (!confirm("Reset all settings to defaults?")) return;
+  localStorage.removeItem("gameSettings");
+  SETTINGS_META.forEach(function(s) {
+    var input = document.getElementById("setting-" + s.key);
+    input.value = GAME_DEFAULTS[s.key];
+  });
+  showMsg("All settings reset to defaults.", "success");
+}
+
+buildForm();
+loadSettings();
+
+document.getElementById("save-btn").addEventListener("click", saveSettings);
+document.getElementById("reset-btn").addEventListener("click", resetDefaults);
+</script>
+
+</body>
+</html>
