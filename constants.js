@@ -12,6 +12,14 @@ let POTION_USE_THRESHOLD = 0.5;
 let REST_HEAL = 1;
 let REST_COST_PER_CHAR = 1;
 let MSG_TIMEOUT = 2000;
+let STAMINA_CON_MULTIPLIER = 3;
+let STAMINA_BASE_DRAIN = 2;
+let ENCUMBRANCE_CON_MULTIPLIER = 1;
+let ENCUMBRANCE_MIN = 1;
+let ENCUMBRANCE_MAX = 10;
+let STAMINA_DAMAGE_RATIO = 2;
+let STAMINA_ABSORB_PERCENT = 0.5;
+let STAMINA_REST_RATE = 10;
 
 // === Character Generation Constants ===
 let MIN_STAT_TOTAL = 70;
@@ -22,7 +30,7 @@ let MIN_AGE = 16;
 let AGE_RANGE = 30;
 let HIRE_COST_MIN = 10;
 let HIRE_COST_MAX = 100;
-let HIRE_COST_QUALITY_DIVISOR = 30;
+let HIRE_COST_QUALITY_SCALE = 2;
 let HIRE_COST_HP_WEIGHT = 3;
 
 // === Default Values ===
@@ -40,6 +48,14 @@ const GAME_DEFAULTS = {
   REST_HEAL: 1,
   REST_COST_PER_CHAR: 1,
   MSG_TIMEOUT: 2000,
+  STAMINA_CON_MULTIPLIER: 3,
+  STAMINA_BASE_DRAIN: 2,
+  ENCUMBRANCE_CON_MULTIPLIER: 1,
+  ENCUMBRANCE_MIN: 1,
+  ENCUMBRANCE_MAX: 10,
+  STAMINA_DAMAGE_RATIO: 2,
+  STAMINA_ABSORB_PERCENT: 0.5,
+  STAMINA_REST_RATE: 10,
   MIN_STAT_TOTAL: 70,
   MIN_HP: 4,
   FEMALE_STR_PENALTY: 2,
@@ -48,7 +64,7 @@ const GAME_DEFAULTS = {
   AGE_RANGE: 30,
   HIRE_COST_MIN: 10,
   HIRE_COST_MAX: 100,
-  HIRE_COST_QUALITY_DIVISOR: 30,
+  HIRE_COST_QUALITY_SCALE: 2,
   HIRE_COST_HP_WEIGHT: 3
 };
 
@@ -70,6 +86,14 @@ const GAME_DEFAULTS = {
       if (saved.REST_HEAL !== undefined) REST_HEAL = saved.REST_HEAL;
       if (saved.REST_COST_PER_CHAR !== undefined) REST_COST_PER_CHAR = saved.REST_COST_PER_CHAR;
       if (saved.MSG_TIMEOUT !== undefined) MSG_TIMEOUT = saved.MSG_TIMEOUT;
+      if (saved.STAMINA_CON_MULTIPLIER !== undefined) STAMINA_CON_MULTIPLIER = saved.STAMINA_CON_MULTIPLIER;
+      if (saved.STAMINA_BASE_DRAIN !== undefined) STAMINA_BASE_DRAIN = saved.STAMINA_BASE_DRAIN;
+      if (saved.ENCUMBRANCE_CON_MULTIPLIER !== undefined) ENCUMBRANCE_CON_MULTIPLIER = saved.ENCUMBRANCE_CON_MULTIPLIER;
+      if (saved.ENCUMBRANCE_MIN !== undefined) ENCUMBRANCE_MIN = saved.ENCUMBRANCE_MIN;
+      if (saved.ENCUMBRANCE_MAX !== undefined) ENCUMBRANCE_MAX = saved.ENCUMBRANCE_MAX;
+      if (saved.STAMINA_DAMAGE_RATIO !== undefined) STAMINA_DAMAGE_RATIO = saved.STAMINA_DAMAGE_RATIO;
+      if (saved.STAMINA_ABSORB_PERCENT !== undefined) STAMINA_ABSORB_PERCENT = saved.STAMINA_ABSORB_PERCENT;
+      if (saved.STAMINA_REST_RATE !== undefined) STAMINA_REST_RATE = saved.STAMINA_REST_RATE;
       if (saved.MIN_STAT_TOTAL !== undefined) MIN_STAT_TOTAL = saved.MIN_STAT_TOTAL;
       if (saved.MIN_HP !== undefined) MIN_HP = saved.MIN_HP;
       if (saved.FEMALE_STR_PENALTY !== undefined) FEMALE_STR_PENALTY = saved.FEMALE_STR_PENALTY;
@@ -78,7 +102,7 @@ const GAME_DEFAULTS = {
       if (saved.AGE_RANGE !== undefined) AGE_RANGE = saved.AGE_RANGE;
       if (saved.HIRE_COST_MIN !== undefined) HIRE_COST_MIN = saved.HIRE_COST_MIN;
       if (saved.HIRE_COST_MAX !== undefined) HIRE_COST_MAX = saved.HIRE_COST_MAX;
-      if (saved.HIRE_COST_QUALITY_DIVISOR !== undefined) HIRE_COST_QUALITY_DIVISOR = saved.HIRE_COST_QUALITY_DIVISOR;
+      if (saved.HIRE_COST_QUALITY_SCALE !== undefined) HIRE_COST_QUALITY_SCALE = saved.HIRE_COST_QUALITY_SCALE;
       if (saved.HIRE_COST_HP_WEIGHT !== undefined) HIRE_COST_HP_WEIGHT = saved.HIRE_COST_HP_WEIGHT;
     }
   } catch(e) {}
@@ -100,6 +124,14 @@ function getGameSetting(key) {
     case "REST_HEAL": return REST_HEAL;
     case "REST_COST_PER_CHAR": return REST_COST_PER_CHAR;
     case "MSG_TIMEOUT": return MSG_TIMEOUT;
+    case "STAMINA_CON_MULTIPLIER": return STAMINA_CON_MULTIPLIER;
+    case "STAMINA_BASE_DRAIN": return STAMINA_BASE_DRAIN;
+    case "ENCUMBRANCE_CON_MULTIPLIER": return ENCUMBRANCE_CON_MULTIPLIER;
+    case "ENCUMBRANCE_MIN": return ENCUMBRANCE_MIN;
+    case "ENCUMBRANCE_MAX": return ENCUMBRANCE_MAX;
+    case "STAMINA_DAMAGE_RATIO": return STAMINA_DAMAGE_RATIO;
+    case "STAMINA_ABSORB_PERCENT": return STAMINA_ABSORB_PERCENT;
+    case "STAMINA_REST_RATE": return STAMINA_REST_RATE;
     case "MIN_STAT_TOTAL": return MIN_STAT_TOTAL;
     case "MIN_HP": return MIN_HP;
     case "FEMALE_STR_PENALTY": return FEMALE_STR_PENALTY;
@@ -108,7 +140,7 @@ function getGameSetting(key) {
     case "AGE_RANGE": return AGE_RANGE;
     case "HIRE_COST_MIN": return HIRE_COST_MIN;
     case "HIRE_COST_MAX": return HIRE_COST_MAX;
-    case "HIRE_COST_QUALITY_DIVISOR": return HIRE_COST_QUALITY_DIVISOR;
+    case "HIRE_COST_QUALITY_SCALE": return HIRE_COST_QUALITY_SCALE;
     case "HIRE_COST_HP_WEIGHT": return HIRE_COST_HP_WEIGHT;
     default: return undefined;
   }
@@ -126,6 +158,29 @@ function rollDice(str) {
   return total;
 }
 
+function calcEncumbrance(equip, itemsObj) {
+  var total = 0;
+  if (!equip) return total;
+  if (equip.weapon && itemsObj[equip.weapon]) total += (itemsObj[equip.weapon].encumbrance || 0);
+  if (equip.armor && itemsObj[equip.armor]) total += (itemsObj[equip.armor].encumbrance || 0);
+  if (equip.items) {
+    equip.items.forEach(function(entry) {
+      if (itemsObj[entry.key]) total += (itemsObj[entry.key].encumbrance || 0) * entry.qty;
+    });
+  }
+  return total;
+}
+
+function calcEncumbranceModifier(encumbranceScore, conScore) {
+  var maxEnc = conScore * ENCUMBRANCE_CON_MULTIPLIER;
+  var raw = (encumbranceScore / maxEnc) * ENCUMBRANCE_MAX;
+  return Math.max(ENCUMBRANCE_MIN, Math.min(ENCUMBRANCE_MAX, raw));
+}
+
+function calcMaxStamina(conScore) {
+  return conScore * STAMINA_CON_MULTIPLIER;
+}
+
 // === Shared Data ===
 const ATTR_NAMES = ["STR","DEX","CON","INT","WIS","CHA"];
 const ATTR_FULL = ["Strength","Dexterity","Constitution","Intelligence","Wisdom","Charisma"];
@@ -135,7 +190,9 @@ const DEFAULT_ITEMS = {
   health_potion: {
     name: "Health Potion",
     price: 25,
+    encumbrance: 1,
     type: "consumable",
+    consumable: true,
     effect: "Restore 1d6 + 2 HP",
     desc: "A small glass vial filled with a swirling red liquid. Heals wounds upon consumption.",
     ascii: [
@@ -152,6 +209,7 @@ const DEFAULT_ITEMS = {
   leather_armor: {
     name: "Leather Armor",
     price: 50,
+    encumbrance: 3,
     type: "armor",
     ac: 2,
     desc: "Tough but flexible armor made from boiled leather. Offers basic protection without hindering movement.",
@@ -169,6 +227,7 @@ const DEFAULT_ITEMS = {
   chainmail_armor: {
     name: "Chainmail Armor",
     price: 150,
+    encumbrance: 5,
     type: "armor",
     ac: 4,
     desc: "Interlocking metal rings woven into a sturdy shirt. Good protection for the battlefield.",
@@ -186,6 +245,7 @@ const DEFAULT_ITEMS = {
   platemail_armor: {
     name: "Platemail Armor",
     price: 500,
+    encumbrance: 8,
     type: "armor",
     ac: 6,
     desc: "Heavy plates of forged steel riveted together. The finest protection gold can buy.",
@@ -203,6 +263,7 @@ const DEFAULT_ITEMS = {
   dagger: {
     name: "Dagger",
     price: 25,
+    encumbrance: 1,
     type: "weapon",
     damage: "1d4",
     desc: "A short, sharp blade easily concealed. Quick to draw and deadly up close.",
@@ -220,6 +281,7 @@ const DEFAULT_ITEMS = {
   sword: {
     name: "Sword",
     price: 75,
+    encumbrance: 3,
     type: "weapon",
     damage: "1d8",
     desc: "A well-balanced longsword with a keen edge. The standard weapon of any respectable fighter.",
@@ -239,6 +301,7 @@ const DEFAULT_ITEMS = {
   spear: {
     name: "Spear",
     price: 35,
+    encumbrance: 2,
     type: "weapon",
     damage: "1d6",
     desc: "A long wooden shaft tipped with a sharpened iron point. Keeps enemies at a distance.",
@@ -258,6 +321,7 @@ const DEFAULT_ITEMS = {
   bow: {
     name: "Bow",
     price: 50,
+    encumbrance: 2,
     type: "weapon",
     damage: "1d6",
     desc: "A sturdy shortbow carved from yew. Requires arrows to use.",
@@ -274,7 +338,9 @@ const DEFAULT_ITEMS = {
   arrow: {
     name: "Arrow",
     price: 1,
+    encumbrance: 0,
     type: "ammo",
+    consumable: true,
     desc: "A simple wooden arrow with an iron tip and feathered fletching. Ammunition for bows.",
     ascii: [
       "             ",
@@ -289,7 +355,9 @@ const ITEMS = {
   health_potion: {
     name: "Health Potion",
     price: 25,
+    encumbrance: 1,
     type: "consumable",
+    consumable: true,
     effect: "Restore 1d6 + 2 HP",
     desc: "A small glass vial filled with a swirling red liquid. Heals wounds upon consumption.",
     ascii: [
@@ -306,6 +374,7 @@ const ITEMS = {
   leather_armor: {
     name: "Leather Armor",
     price: 50,
+    encumbrance: 3,
     type: "armor",
     ac: 2,
     desc: "Tough but flexible armor made from boiled leather. Offers basic protection without hindering movement.",
@@ -323,6 +392,7 @@ const ITEMS = {
   chainmail_armor: {
     name: "Chainmail Armor",
     price: 150,
+    encumbrance: 5,
     type: "armor",
     ac: 4,
     desc: "Interlocking metal rings woven into a sturdy shirt. Good protection for the battlefield.",
@@ -340,6 +410,7 @@ const ITEMS = {
   platemail_armor: {
     name: "Platemail Armor",
     price: 500,
+    encumbrance: 8,
     type: "armor",
     ac: 6,
     desc: "Heavy plates of forged steel riveted together. The finest protection gold can buy.",
@@ -357,6 +428,7 @@ const ITEMS = {
   dagger: {
     name: "Dagger",
     price: 25,
+    encumbrance: 1,
     type: "weapon",
     damage: "1d4",
     desc: "A short, sharp blade easily concealed. Quick to draw and deadly up close.",
@@ -374,6 +446,7 @@ const ITEMS = {
   sword: {
     name: "Sword",
     price: 75,
+    encumbrance: 3,
     type: "weapon",
     damage: "1d8",
     desc: "A well-balanced longsword with a keen edge. The standard weapon of any respectable fighter.",
@@ -393,6 +466,7 @@ const ITEMS = {
   spear: {
     name: "Spear",
     price: 35,
+    encumbrance: 2,
     type: "weapon",
     damage: "1d6",
     desc: "A long wooden shaft tipped with a sharpened iron point. Keeps enemies at a distance.",
@@ -412,6 +486,7 @@ const ITEMS = {
   bow: {
     name: "Bow",
     price: 50,
+    encumbrance: 2,
     type: "weapon",
     damage: "1d6",
     desc: "A sturdy shortbow carved from yew. Requires arrows to use.",
@@ -428,7 +503,9 @@ const ITEMS = {
   arrow: {
     name: "Arrow",
     price: 1,
+    encumbrance: 0,
     type: "ammo",
+    consumable: true,
     desc: "A simple wooden arrow with an iron tip and feathered fletching. Ammunition for bows.",
     ascii: [
       "             ",

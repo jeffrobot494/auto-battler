@@ -4,20 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Adventure</title>
+<link rel="stylesheet" href="shared.css">
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; }
-body {
-  font-family: 'Courier New', monospace;
-  background: #1a1a2e;
-  color: #e0e0e0;
-  padding: 20px;
-}
-h1 {
-  text-align: center;
-  color: #c4a747;
-  margin-bottom: 20px;
-  font-size: 28px;
-}
 .top-bar {
   display: flex;
   gap: 12px;
@@ -46,28 +34,93 @@ h1 {
 .top-bar button:hover { background: #1a1a4e; }
 .top-bar button:disabled { opacity: 0.4; cursor: default; }
 .container {
-  display: flex;
   gap: 12px;
   max-width: 1400px;
-  margin: 0 auto;
 }
 .panel {
-  background: #16213e;
-  border: 2px solid #0f3460;
   padding: 14px;
-  border-radius: 8px;
 }
 .panel h2 {
-  color: #c4a747;
   margin-bottom: 10px;
   font-size: 16px;
-  border-bottom: 1px solid #0f3460;
   padding-bottom: 6px;
 }
 .col-party { width: 180px; flex-shrink: 0; }
-.col-char { width: 280px; flex-shrink: 0; }
-.col-monster { width: 280px; flex-shrink: 0; }
-.col-monsters { flex: 1; }
+.col-scene { flex: 1; min-width: 400px; }
+.col-monsters { width: 180px; flex-shrink: 0; }
+.scene-viewport {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 112px;
+  background: #111;
+  min-height: 160px;
+  border: 1px solid #0f3460;
+  border-radius: 4px;
+  padding: 12px;
+  overflow-x: auto;
+}
+.scene-party, .scene-monsters {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  flex: 1;
+}
+.scene-party .scene-unit + .scene-unit,
+.scene-monsters .scene-unit + .scene-unit {
+  margin-top: -48px;
+}
+.scene-party { align-items: flex-end; }
+.scene-monsters { align-items: flex-start; }
+.scene-party .scene-unit:nth-child(even) { margin-right: 196px; }
+.scene-monsters .scene-unit:nth-child(even) { margin-left: 196px; }
+.scene-unit {
+  cursor: pointer;
+  text-align: center;
+  padding: 4px 6px;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  transition: border-color 0.2s;
+}
+.scene-unit:hover { border-color: #335; }
+.scene-unit.active-turn {
+  border-color: #c4a747;
+  box-shadow: 0 0 8px rgba(196, 167, 71, 0.5);
+}
+.scene-unit.selected { border-color: #5599ff; }
+.scene-unit.active-turn.selected { border-color: #c4a747; }
+.scene-unit.dead .ascii-art { opacity: 0.25; filter: grayscale(100%); }
+.scene-unit.dead .scene-unit-name { color: #444; text-decoration: line-through; }
+.scene-unit .ascii-art {
+  font-size: 11px;
+  background: none;
+  border: none;
+  padding: 0;
+  margin-bottom: 4px;
+}
+.scene-unit-name {
+  font-size: 11px;
+  color: #c4a747;
+  white-space: nowrap;
+}
+.scene-unit-hp {
+  font-size: 10px;
+  color: #888;
+}
+.scene-stats {
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid #0f3460;
+  border-radius: 4px;
+  min-height: 40px;
+}
+.scene-stats .detail-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 13px;
+}
+.scene-stats .detail-stats p { margin-bottom: 0; }
 .unit-list {
   list-style: none;
 }
@@ -88,13 +141,8 @@ h1 {
   margin-left: 6px;
 }
 .ascii-art {
-  background: #111;
   padding: 8px;
-  border: 1px solid #333;
-  white-space: pre;
   font-size: 12px;
-  line-height: 1.2;
-  color: #adf;
   margin-bottom: 10px;
 }
 .detail-stats {
@@ -135,8 +183,6 @@ h1 {
 .log-encounter { color: #5599ff; font-weight: bold; margin-top: 6px; }
 .log-result { color: #c4a747; font-weight: bold; font-size: 14px; margin-top: 6px; }
 .empty-pane {
-  color: #555;
-  text-align: center;
   padding: 40px 10px;
   font-size: 14px;
 }
@@ -146,7 +192,6 @@ h1 {
   border: 2px solid #ff4444;
   cursor: pointer;
 }
-.reset-btn:hover { background: #a00; }
 </style>
 </head>
 <body>
@@ -156,6 +201,7 @@ h1 {
 <div class="top-bar">
   <select id="adv-select"><option value="">-- Select Adventure --</option></select>
   <button id="start-btn" disabled>Start Adventure</button>
+  <button id="pause-btn" style="display:none">Pause</button>
   <button class="reset-btn" id="reset-adv-btn">Reset</button>
 </div>
 
@@ -164,20 +210,18 @@ h1 {
     <h2>Party</h2>
     <ul class="unit-list" id="party-list"></ul>
   </div>
-  <div class="panel col-char">
-    <h2>Active Character</h2>
-    <div class="empty-pane" id="char-empty">No character selected.</div>
-    <div id="char-detail" style="display:none">
-      <div class="ascii-art" id="char-ascii"></div>
-      <div class="detail-stats" id="char-stats"></div>
+  <div class="panel col-scene">
+    <h2>Combat</h2>
+    <div class="scene-viewport">
+      <div class="scene-party" id="scene-party"></div>
+      <div style="width:24px"></div>
+      <div class="scene-monsters" id="scene-monsters"></div>
     </div>
-  </div>
-  <div class="panel col-monster">
-    <h2>Active Monster</h2>
-    <div class="empty-pane" id="mon-empty">No monster selected.</div>
-    <div id="mon-detail" style="display:none">
-      <div class="ascii-art" id="mon-ascii"></div>
-      <div class="detail-stats" id="mon-stats"></div>
+    <div class="scene-stats" id="scene-stats">
+      <div class="empty-pane" id="scene-empty">Select a unit to view stats.</div>
+      <div id="scene-detail" style="display:none">
+        <div class="detail-stats" id="scene-detail-stats"></div>
+      </div>
     </div>
   </div>
   <div class="panel col-monsters">
@@ -193,6 +237,7 @@ h1 {
 
 <script src="nav.js"></script>
 <script src="constants.js"></script>
+<script src="shared.js"></script>
 <script>
 // --- Data ---
 
@@ -209,10 +254,8 @@ function getDefaultMonsters() {
 let monsters = {};
 
 function loadMonstersData() {
-  var saved = localStorage.getItem("monsters");
-  if (saved) {
-    try { monsters = JSON.parse(saved); return; } catch(e) {}
-  }
+  var saved = loadJSON("monsters", null);
+  if (saved) { monsters = saved; return; }
   monsters = getDefaultMonsters();
   localStorage.setItem("monsters", JSON.stringify(monsters));
 }
@@ -226,37 +269,28 @@ let partyIds = [];
 let completedAdventures = [];
 
 function loadCompletedAdventures() {
-  try { completedAdventures = JSON.parse(localStorage.getItem("completedAdventures")) || []; } catch(e) { completedAdventures = []; }
+  completedAdventures = loadJSON("completedAdventures", []);
 }
 
 function saveCompletedAdventures() {
-  localStorage.setItem("completedAdventures", JSON.stringify(completedAdventures));
+  saveJSON("completedAdventures", completedAdventures);
 }
 
 let combatState = null; // null when not running
+var combatPaused = false;
+var resumeCombat = null;
 let selectedCharIdx = null;
 let selectedMonIdx = null;
 
 function loadAll() {
-  try { adventures = JSON.parse(localStorage.getItem("adventures")) || []; } catch(e) { adventures = []; }
-  try { characters = JSON.parse(localStorage.getItem("characters")) || []; } catch(e) { characters = []; }
-  try { equipment = JSON.parse(localStorage.getItem("equipment")) || {}; } catch(e) { equipment = {}; }
-  try { merchant = JSON.parse(localStorage.getItem("merchant")) || { gold: DEFAULT_GOLD, inventory: [] }; } catch(e) {}
-  try { partyIds = JSON.parse(localStorage.getItem("party")) || []; } catch(e) { partyIds = []; }
+  adventures = loadJSON("adventures", []);
+  characters = loadJSON("characters", []);
+  equipment = loadJSON("equipment", {});
+  merchant = loadJSON("merchant", { gold: DEFAULT_GOLD, inventory: [] });
+  partyIds = loadJSON("party", []);
   loadMonstersData();
   // Backfill xp/level/attributePoints for existing characters
-  characters.forEach(c => {
-    if (c.xp === undefined) c.xp = 0;
-    if (c.level === undefined) c.level = 1;
-    if (c.attributePoints === undefined) c.attributePoints = 0;
-  });
-}
-
-function calcAC(char) {
-  const eq = equipment[char.id] || { weapon: null, armor: null, items: [] };
-  let ac = BASE_AC + mod(char.stats[1]);
-  if (eq.armor && ITEMS[eq.armor]) ac += ITEMS[eq.armor].ac;
-  return ac;
+  backfillCharacters(characters);
 }
 
 function getCharWeapon(charId) {
@@ -282,6 +316,12 @@ function consumeItem(charId, key) {
   if (entry) {
     entry.qty--;
     if (entry.qty <= 0) eq.items = eq.items.filter(e => e.key !== key);
+  }
+  // Also remove from merchant inventory so consumables don't reappear
+  const mEntry = merchant.inventory.find(e => e.key === key);
+  if (mEntry) {
+    mEntry.qty--;
+    if (mEntry.qty <= 0) merchant.inventory = merchant.inventory.filter(e => e.key !== key);
   }
 }
 
@@ -321,7 +361,7 @@ function renderPartyList() {
       hpSpan.className = "hp-bar";
       hpSpan.textContent = c.hp + "/" + (c.maxHp || c.hp);
       li.appendChild(hpSpan);
-      li.onclick = () => { selectedCharIdx = idx; renderCharDetail(); };
+      li.onclick = () => { selectedCharIdx = idx; selectedMonIdx = null; renderAll(); };
       if (selectedCharIdx === idx) li.classList.add("selected");
       list.appendChild(li);
     });
@@ -336,53 +376,172 @@ function renderPartyList() {
       li.textContent = p.name;
       const hpSpan = document.createElement("span");
       hpSpan.className = "hp-bar";
-      hpSpan.textContent = p.hp + "/" + p.maxHp;
+      hpSpan.textContent = p.hp + "/" + p.maxHp + " S:" + (p.stamina !== undefined ? p.stamina : "?");
       li.appendChild(hpSpan);
     }
     if (combatState.activeSide === "party" && combatState.activeIdx === idx) li.classList.add("active-turn");
     if (selectedCharIdx === idx) li.classList.add("selected");
-    li.onclick = () => { selectedCharIdx = idx; renderCharDetail(); };
+    li.onclick = () => { selectedCharIdx = idx; selectedMonIdx = null; renderAll(); };
     list.appendChild(li);
   });
 }
 
-function renderCharDetail() {
+function renderScene() {
+  const partyEl = document.getElementById("scene-party");
+  const monstersEl = document.getElementById("scene-monsters");
+  partyEl.innerHTML = "";
+  monstersEl.innerHTML = "";
+
+  // Build party figures
+  if (!combatState) {
+    // Pre-combat: show party from saved data
+    partyIds.forEach((pid, idx) => {
+      const c = characters.find(ch => ch.id === pid);
+      if (!c) return;
+      const wrapper = document.createElement("div");
+      wrapper.className = "scene-unit";
+      if (selectedCharIdx === idx) wrapper.classList.add("selected");
+
+      const art = document.createElement("pre");
+      art.className = "ascii-art";
+      art.textContent = c.ascii;
+      wrapper.appendChild(art);
+
+      const nameDiv = document.createElement("div");
+      nameDiv.className = "scene-unit-name";
+      nameDiv.textContent = c.name;
+      wrapper.appendChild(nameDiv);
+
+      const hpDiv = document.createElement("div");
+      hpDiv.className = "scene-unit-hp";
+      hpDiv.textContent = c.hp + "/" + (c.maxHp || c.hp);
+      wrapper.appendChild(hpDiv);
+
+      wrapper.onclick = () => { selectedCharIdx = idx; selectedMonIdx = null; renderAll(); };
+      partyEl.appendChild(wrapper);
+    });
+  } else {
+    // During combat
+    combatState.party.forEach((p, idx) => {
+      const wrapper = document.createElement("div");
+      wrapper.className = "scene-unit";
+      if (p.hp <= 0) wrapper.classList.add("dead");
+      if (combatState.activeSide === "party" && combatState.activeIdx === idx) wrapper.classList.add("active-turn");
+      if (selectedCharIdx === idx) wrapper.classList.add("selected");
+
+      const art = document.createElement("pre");
+      art.className = "ascii-art";
+      art.textContent = p.ascii;
+      wrapper.appendChild(art);
+
+      const nameDiv = document.createElement("div");
+      nameDiv.className = "scene-unit-name";
+      nameDiv.textContent = p.name;
+      wrapper.appendChild(nameDiv);
+
+      if (p.hp > 0) {
+        const hpDiv = document.createElement("div");
+        hpDiv.className = "scene-unit-hp";
+        hpDiv.textContent = p.hp + "/" + p.maxHp;
+        wrapper.appendChild(hpDiv);
+      }
+
+      wrapper.onclick = () => { selectedCharIdx = idx; selectedMonIdx = null; renderAll(); };
+      partyEl.appendChild(wrapper);
+    });
+
+    // Monster figures
+    combatState.monsters.forEach((m, idx) => {
+      const wrapper = document.createElement("div");
+      wrapper.className = "scene-unit";
+      if (m.hp <= 0) wrapper.classList.add("dead");
+      if (combatState.activeSide === "monsters" && combatState.activeIdx === idx) wrapper.classList.add("active-turn");
+      if (selectedMonIdx === idx) wrapper.classList.add("selected");
+
+      const art = document.createElement("pre");
+      art.className = "ascii-art";
+      art.textContent = (monsters[m.key] && monsters[m.key].ascii) || "???";
+      wrapper.appendChild(art);
+
+      const nameDiv = document.createElement("div");
+      nameDiv.className = "scene-unit-name";
+      nameDiv.textContent = m.name;
+      wrapper.appendChild(nameDiv);
+
+      if (m.hp > 0) {
+        const hpDiv = document.createElement("div");
+        hpDiv.className = "scene-unit-hp";
+        hpDiv.textContent = m.hp + "/" + m.maxHp;
+        wrapper.appendChild(hpDiv);
+      }
+
+      wrapper.onclick = () => { selectedMonIdx = idx; selectedCharIdx = null; renderAll(); };
+      monstersEl.appendChild(wrapper);
+    });
+  }
+}
+
+function renderSceneStats() {
+  const emptyEl = document.getElementById("scene-empty");
+  const detailEl = document.getElementById("scene-detail");
+  const statsEl = document.getElementById("scene-detail-stats");
+
+  // Character selected (pre-combat)
   if (!combatState && selectedCharIdx !== null && partyIds[selectedCharIdx]) {
     const c = characters.find(ch => ch.id === partyIds[selectedCharIdx]);
     if (c) {
-      document.getElementById("char-empty").style.display = "none";
-      document.getElementById("char-detail").style.display = "block";
-      document.getElementById("char-ascii").textContent = c.ascii;
+      emptyEl.style.display = "none";
+      detailEl.style.display = "block";
       const wep = getCharWeapon(c.id);
       const wepName = wep && ITEMS[wep] ? ITEMS[wep].name : "Unarmed";
-      document.getElementById("char-stats").innerHTML =
+      statsEl.innerHTML =
         '<p><span class="label">Name:</span> <span class="val">' + c.name + '</span></p>' +
         '<p><span class="label">HP:</span> <span class="val">' + c.hp + '/' + (c.maxHp || c.hp) + '</span></p>' +
-        '<p><span class="label">AC:</span> <span class="val">' + calcAC(c) + '</span></p>' +
+        '<p><span class="label">STA:</span> <span class="val">' + (c.stamina !== undefined ? c.stamina + '/' + c.maxStamina : 'N/A') + '</span></p>' +
+        '<p><span class="label">AC:</span> <span class="val">' + calcAC(c, equipment[c.id] || null, ITEMS) + '</span></p>' +
         '<p><span class="label">STR:</span> <span class="val">' + c.stats[0] + ' (' + modStr(mod(c.stats[0])) + ')</span></p>' +
-        '<p><span class="label">Weapon:</span> <span class="val">' + wepName + '</span></p>';
+        '<p><span class="label">Wpn:</span> <span class="val">' + wepName + '</span></p>';
       return;
     }
   }
+
+  // Character selected (during combat)
   if (combatState && selectedCharIdx !== null && combatState.party[selectedCharIdx]) {
     const p = combatState.party[selectedCharIdx];
-    document.getElementById("char-empty").style.display = "none";
-    document.getElementById("char-detail").style.display = "block";
-    document.getElementById("char-ascii").textContent = p.ascii;
-    document.getElementById("char-stats").innerHTML =
+    emptyEl.style.display = "none";
+    detailEl.style.display = "block";
+    statsEl.innerHTML =
       '<p><span class="label">Name:</span> <span class="val">' + p.name + '</span></p>' +
-      '<p><span class="label">Level:</span> <span class="val">' + p.level + '</span> <span class="label">XP:</span> <span class="val">' + p.xp + ' / ' + (p.level * XP_PER_LEVEL) + '</span></p>' +
-      '<p><span class="label">HP:</span> <span class="val">' + p.hp + ' / ' + p.maxHp + '</span></p>' +
+      '<p><span class="label">Lv:</span> <span class="val">' + p.level + '</span> <span class="label">XP:</span> <span class="val">' + p.xp + '/' + (p.level * XP_PER_LEVEL) + '</span></p>' +
+      '<p><span class="label">HP:</span> <span class="val">' + p.hp + '/' + p.maxHp + '</span></p>' +
+      '<p><span class="label">STA:</span> <span class="val">' + p.stamina + '/' + p.maxStamina + '</span></p>' +
+      '<p><span class="label">Enc:</span> <span class="val">x' + p.encumbranceMod.toFixed(1) + '</span></p>' +
       '<p><span class="label">AC:</span> <span class="val">' + p.ac + '</span></p>' +
       '<p><span class="label">STR:</span> <span class="val">' + p.stats[0] + ' (' + modStr(mod(p.stats[0])) + ')</span></p>' +
       '<p><span class="label">CON:</span> <span class="val">' + p.stats[2] + ' (' + modStr(mod(p.stats[2])) + ')</span></p>' +
-      '<p><span class="label">Weapon:</span> <span class="val">' + p.weaponName + '</span></p>' +
-      '<p><span class="label">Potions:</span> <span class="val">' + p.potions + '</span></p>' +
+      '<p><span class="label">Wpn:</span> <span class="val">' + p.weaponName + '</span></p>' +
+      '<p><span class="label">Pot:</span> <span class="val">' + p.potions + '</span></p>' +
       (p.weaponKey === "bow" ? '<p><span class="label">Arrows:</span> <span class="val">' + p.arrows + '</span></p>' : '');
     return;
   }
-  document.getElementById("char-empty").style.display = "block";
-  document.getElementById("char-detail").style.display = "none";
+
+  // Monster selected
+  if (combatState && selectedMonIdx !== null && combatState.monsters[selectedMonIdx]) {
+    const m = combatState.monsters[selectedMonIdx];
+    emptyEl.style.display = "none";
+    detailEl.style.display = "block";
+    statsEl.innerHTML =
+      '<p><span class="label">Name:</span> <span class="val">' + m.name + '</span></p>' +
+      '<p><span class="label">HP:</span> <span class="val">' + m.hp + '/' + m.maxHp + '</span></p>' +
+      '<p><span class="label">AC:</span> <span class="val">' + m.ac + '</span></p>' +
+      '<p><span class="label">Atk:</span> <span class="val">+' + m.atk + '</span></p>' +
+      '<p><span class="label">Dmg:</span> <span class="val">' + m.dmgStr + '</span></p>' +
+      (m.poison ? '<p><span class="val" style="color:#50c878">POISON (DC ' + POISON_DC + ')</span></p>' : '');
+    return;
+  }
+
+  emptyEl.style.display = "block";
+  detailEl.style.display = "none";
 }
 
 function renderMonsterList() {
@@ -406,35 +565,16 @@ function renderMonsterList() {
     }
     if (combatState.activeSide === "monsters" && combatState.activeIdx === idx) li.classList.add("active-turn");
     if (selectedMonIdx === idx) li.classList.add("selected");
-    li.onclick = () => { selectedMonIdx = idx; renderMonDetail(); };
+    li.onclick = () => { selectedMonIdx = idx; selectedCharIdx = null; renderAll(); };
     list.appendChild(li);
   });
 }
 
-function renderMonDetail() {
-  if (combatState && selectedMonIdx !== null && combatState.monsters[selectedMonIdx]) {
-    const m = combatState.monsters[selectedMonIdx];
-    document.getElementById("mon-empty").style.display = "none";
-    document.getElementById("mon-detail").style.display = "block";
-    document.getElementById("mon-ascii").textContent = (monsters[m.key] && monsters[m.key].ascii) || "???";
-    document.getElementById("mon-stats").innerHTML =
-      '<p><span class="label">Name:</span> <span class="val">' + m.name + '</span></p>' +
-      '<p><span class="label">HP:</span> <span class="val">' + m.hp + ' / ' + m.maxHp + '</span></p>' +
-      '<p><span class="label">AC:</span> <span class="val">' + m.ac + '</span></p>' +
-      '<p><span class="label">Atk Bonus:</span> <span class="val">+' + m.atk + '</span></p>' +
-      '<p><span class="label">Damage:</span> <span class="val">' + m.dmgStr + '</span></p>' +
-      (m.poison ? '<p><span class="val" style="color:#50c878">POISON (CON DC ' + POISON_DC + ')</span></p>' : '');
-    return;
-  }
-  document.getElementById("mon-empty").style.display = "block";
-  document.getElementById("mon-detail").style.display = "none";
-}
-
 function renderAll() {
   renderPartyList();
-  renderCharDetail();
   renderMonsterList();
-  renderMonDetail();
+  renderScene();
+  renderSceneStats();
 }
 
 // --- Combat engine ---
@@ -449,7 +589,7 @@ function buildPartyUnits() {
       name: c.name,
       hp: c.hp,
       maxHp: c.maxHp || c.hp,
-      ac: calcAC(c),
+      ac: calcAC(c, equipment[c.id] || null, ITEMS),
       stats: [...c.stats],
       ascii: c.ascii,
       weaponKey: wepKey,
@@ -457,6 +597,9 @@ function buildPartyUnits() {
       weaponDamage: wepItem ? wepItem.damage : null,
       potions: countItem(c.id, "health_potion"),
       arrows: countItem(c.id, "arrow"),
+      stamina: c.stamina !== undefined ? c.stamina : calcMaxStamina(c.stats[2]),
+      maxStamina: c.maxStamina || calcMaxStamina(c.stats[2]),
+      encumbranceMod: calcEncumbranceModifier(calcEncumbrance(equipment[c.id] || { weapon: null, armor: null, items: [] }, ITEMS), c.stats[2]),
       xp: c.xp || 0,
       level: c.level || 1,
       attributePoints: c.attributePoints || 0,
@@ -530,11 +673,49 @@ function charAttack(attacker, defender) {
     dmg = rollDice(UNARMED_DAMAGE) + strMod;
   }
 
+  // Attacker stamina drain
+  if (attacker.stamina !== undefined) {
+    var atkDrain = Math.ceil(STAMINA_BASE_DRAIN * attacker.encumbranceMod);
+    attacker.stamina = Math.max(0, attacker.stamina - atkDrain);
+  }
+
   const atkRoll = roll(20) + strMod;
-  if (atkRoll >= defender.ac) {
+
+  // Defender AC bypassed if exhausted
+  var effectiveAC = defender.ac;
+  if (defender.stamina !== undefined && defender.stamina <= 0) {
+    effectiveAC = 0;
+  }
+
+  if (atkRoll >= effectiveAC) {
     dmg = Math.max(1, dmg);
-    defender.hp -= dmg;
-    logMsg(attacker.name + " (" + weaponUsed + ") attacks " + defender.name + "! Roll " + atkRoll + " vs AC " + defender.ac + " - HIT for " + dmg + " damage! (" + Math.max(0, defender.hp) + " HP left)", "log-hit");
+
+    // Stamina damage reduction (characters only)
+    var staminaReduced = 0;
+    if (defender.stamina !== undefined && defender.stamina > 0 && STAMINA_DAMAGE_RATIO > 0) {
+      var maxPrevent = Math.floor(defender.stamina / STAMINA_DAMAGE_RATIO);
+      var absorbCap = Math.ceil(dmg * STAMINA_ABSORB_PERCENT);
+      var actualPrevent = Math.min(maxPrevent, absorbCap);
+      if (actualPrevent > 0) {
+        staminaReduced = actualPrevent;
+        defender.stamina -= actualPrevent * STAMINA_DAMAGE_RATIO;
+      }
+    }
+
+    var finalDmg = dmg - staminaReduced;
+    defender.hp -= finalDmg;
+
+    var note = staminaReduced > 0 ? " (stamina absorbed " + staminaReduced + ")" : "";
+    if (defender.stamina !== undefined && defender.stamina <= 0) note += " [EXHAUSTED]";
+
+    logMsg(attacker.name + " (" + weaponUsed + ") attacks " + defender.name + "! Roll " + atkRoll + " vs AC " + defender.ac + (effectiveAC === 0 ? " [EXHAUSTED - auto-hit]" : "") + " - HIT for " + dmg + " damage!" + note + " (" + Math.max(0, defender.hp) + " HP left)", "log-hit");
+
+    // Defender stamina drain (absorbing the hit)
+    if (defender.stamina !== undefined) {
+      var defDrain = Math.ceil(STAMINA_BASE_DRAIN * (defender.encumbranceMod || 1));
+      defender.stamina = Math.max(0, defender.stamina - defDrain);
+    }
+
     if (defender.hp <= 0) {
       logMsg(">>> " + defender.name + " is SLAIN! <<<", "log-death");
       // Distribute XP
@@ -560,6 +741,14 @@ function charAttack(attacker, defender) {
     }
   } else {
     logMsg(attacker.name + " (" + weaponUsed + ") attacks " + defender.name + "! Roll " + atkRoll + " vs AC " + defender.ac + " - MISS!", "log-miss");
+    // Defender stamina drain (dodging)
+    if (defender.stamina !== undefined) {
+      var dodgeDrain = Math.ceil(STAMINA_BASE_DRAIN * (defender.encumbranceMod || 1));
+      defender.stamina = Math.max(0, defender.stamina - dodgeDrain);
+      if (defender.stamina <= 0) {
+        logMsg(defender.name + " is EXHAUSTED! (stamina depleted)", "log-info");
+      }
+    }
   }
 }
 
@@ -567,9 +756,38 @@ function monsterAttack(attacker, defender) {
   const atkRoll = roll(20) + attacker.atk;
   const dmg = Math.max(1, rollDice(attacker.dmgDice));
 
-  if (atkRoll >= defender.ac) {
-    defender.hp -= dmg;
-    logMsg(attacker.name + " attacks " + defender.name + "! Roll " + atkRoll + " vs AC " + defender.ac + " - HIT for " + dmg + " damage! (" + Math.max(0, defender.hp) + " HP left)", "log-hit");
+  var effectiveAC = defender.ac;
+  if (defender.stamina !== undefined && defender.stamina <= 0) {
+    effectiveAC = 0;
+  }
+
+  if (atkRoll >= effectiveAC) {
+    // Stamina damage reduction
+    var staminaReduced = 0;
+    if (defender.stamina !== undefined && defender.stamina > 0 && STAMINA_DAMAGE_RATIO > 0) {
+      var maxPrevent = Math.floor(defender.stamina / STAMINA_DAMAGE_RATIO);
+      var absorbCap = Math.ceil(dmg * STAMINA_ABSORB_PERCENT);
+      var actualPrevent = Math.min(maxPrevent, absorbCap);
+      if (actualPrevent > 0) {
+        staminaReduced = actualPrevent;
+        defender.stamina -= actualPrevent * STAMINA_DAMAGE_RATIO;
+      }
+    }
+
+    var finalDmg = dmg - staminaReduced;
+    defender.hp -= finalDmg;
+
+    var note = staminaReduced > 0 ? " (stamina absorbed " + staminaReduced + ")" : "";
+    if (defender.stamina !== undefined && defender.stamina <= 0) note += " [EXHAUSTED]";
+
+    logMsg(attacker.name + " attacks " + defender.name + "! Roll " + atkRoll + " vs AC " + defender.ac + (effectiveAC === 0 ? " [EXHAUSTED - auto-hit]" : "") + " - HIT for " + dmg + " damage!" + note + " (" + Math.max(0, defender.hp) + " HP left)", "log-hit");
+
+    // Defender stamina drain
+    if (defender.stamina !== undefined) {
+      var defDrain = Math.ceil(STAMINA_BASE_DRAIN * (defender.encumbranceMod || 1));
+      defender.stamina = Math.max(0, defender.stamina - defDrain);
+    }
+
     if (defender.hp <= 0) {
       logMsg(">>> " + defender.name + " has FALLEN! <<<", "log-death");
     } else if (attacker.poison) {
@@ -585,6 +803,13 @@ function monsterAttack(attacker, defender) {
     }
   } else {
     logMsg(attacker.name + " attacks " + defender.name + "! Roll " + atkRoll + " vs AC " + defender.ac + " - MISS!", "log-miss");
+    if (defender.stamina !== undefined) {
+      var dodgeDrain = Math.ceil(STAMINA_BASE_DRAIN * (defender.encumbranceMod || 1));
+      defender.stamina = Math.max(0, defender.stamina - dodgeDrain);
+      if (defender.stamina <= 0) {
+        logMsg(defender.name + " is EXHAUSTED! (stamina depleted)", "log-info");
+      }
+    }
   }
 }
 
@@ -617,6 +842,7 @@ async function runEncounter(encounter, encIdx) {
           combatState.activeSide = "party";
           combatState.activeIdx = i;
           selectedCharIdx = i;
+          selectedMonIdx = null;
           renderAll();
           await delay(1000);
           const target = livingMonsters()[Math.floor(Math.random() * livingMonsters().length)];
@@ -632,6 +858,7 @@ async function runEncounter(encounter, encIdx) {
           combatState.activeSide = "monsters";
           combatState.activeIdx = i;
           selectedMonIdx = i;
+          selectedCharIdx = null;
           renderAll();
           await delay(1000);
           const target = livingParty()[Math.floor(Math.random() * livingParty().length)];
@@ -658,7 +885,17 @@ async function runEncounter(encounter, encIdx) {
   }
 }
 
-function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+function delay(ms) {
+  return new Promise(r => {
+    setTimeout(function() {
+      if (combatPaused) {
+        resumeCombat = r;
+      } else {
+        r();
+      }
+    }, ms);
+  });
+}
 
 async function startAdventure() {
   const advId = document.getElementById("adv-select").value;
@@ -673,6 +910,11 @@ async function startAdventure() {
   document.getElementById("start-btn").disabled = true;
   document.getElementById("adv-select").disabled = true;
   document.getElementById("combat-log").innerHTML = "";
+  combatPaused = false;
+  resumeCombat = null;
+  var pauseBtn = document.getElementById("pause-btn");
+  pauseBtn.textContent = "Pause";
+  pauseBtn.style.display = "";
 
   combatState = {
     party: buildPartyUnits(),
@@ -739,6 +981,8 @@ async function startAdventure() {
         c.level = p.level;
         c.attributePoints = p.attributePoints;
         c.maxHp = p.maxHp;
+        c.stamina = p.stamina;
+        c.maxStamina = p.maxStamina;
       }
     });
 
@@ -767,6 +1011,9 @@ async function startAdventure() {
   }
 
   combatState = null;
+  document.getElementById("pause-btn").style.display = "none";
+  combatPaused = false;
+  resumeCombat = null;
   document.getElementById("start-btn").disabled = false;
   document.getElementById("adv-select").disabled = false;
   renderAdventureSelect();
@@ -794,6 +1041,20 @@ document.getElementById("adv-select").addEventListener("change", () => {
 });
 
 document.getElementById("start-btn").addEventListener("click", startAdventure);
+
+document.getElementById("pause-btn").addEventListener("click", function() {
+  if (!combatPaused) {
+    combatPaused = true;
+    this.textContent = "Resume";
+  } else {
+    combatPaused = false;
+    this.textContent = "Pause";
+    if (resumeCombat) {
+      resumeCombat();
+      resumeCombat = null;
+    }
+  }
+});
 
 document.getElementById("reset-adv-btn").addEventListener("click", function() {
   if (!confirm("Reset all completed adventures? They will reappear in the dropdown.")) return;

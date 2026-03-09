@@ -4,39 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Adventure Editor</title>
+<link rel="stylesheet" href="shared.css">
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; }
-body {
-  font-family: 'Courier New', monospace;
-  background: #1a1a2e;
-  color: #e0e0e0;
-  padding: 20px;
-}
-h1 {
-  text-align: center;
-  color: #c4a747;
-  margin-bottom: 20px;
-  font-size: 28px;
-}
-.container {
-  display: flex;
-  gap: 20px;
-  max-width: 1200px;
-  margin: 0 auto;
-}
-.panel {
-  background: #16213e;
-  border: 2px solid #0f3460;
-  padding: 20px;
-  border-radius: 8px;
-}
-.panel h2 {
-  color: #c4a747;
-  margin-bottom: 12px;
-  font-size: 18px;
-  border-bottom: 1px solid #0f3460;
-  padding-bottom: 8px;
-}
+.container { max-width: 1200px; }
 .adv-list-panel {
   width: 240px;
   flex-shrink: 0;
@@ -48,63 +18,8 @@ h1 {
 .enc-panel {
   flex: 1;
 }
-.adv-list {
-  list-style: none;
-  max-height: 460px;
-  overflow-y: auto;
-}
-.adv-list li {
-  padding: 8px 10px;
-  cursor: pointer;
-  border-bottom: 1px solid #0f3460;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.adv-list li:hover { background: #1a1a4e; }
-.adv-list li.selected { background: #0f3460; color: #c4a747; }
-.adv-list li .delete-btn {
-  background: #8b0000;
-  color: #e0e0e0;
-  border: none;
-  font-family: 'Courier New', monospace;
-  cursor: pointer;
-  padding: 2px 6px;
-  font-size: 12px;
-  border-radius: 3px;
-}
-.adv-list li .delete-btn:hover { background: #a00; }
-button.action {
-  font-family: 'Courier New', monospace;
-  background: #0f3460;
-  color: #c4a747;
-  border: 2px solid #c4a747;
-  padding: 10px 16px;
-  cursor: pointer;
-  font-size: 14px;
-  border-radius: 4px;
-  margin-top: 12px;
-  width: 100%;
-}
-button.action:hover { background: #1a1a4e; }
-.field { margin-bottom: 12px; }
-.field label {
-  display: block;
-  font-size: 11px;
-  color: #888;
-  margin-bottom: 4px;
-}
-.field input, .field textarea, .field select {
-  font-family: 'Courier New', monospace;
-  background: #111;
-  color: #e0e0e0;
-  border: 1px solid #0f3460;
-  padding: 6px 8px;
-  width: 100%;
-  border-radius: 3px;
-  font-size: 13px;
-}
-.field textarea { resize: vertical; min-height: 50px; }
+.adv-list { max-height: 460px; }
+button.action { margin-top: 12px; width: 100%; }
 .enc-list {
   list-style: none;
   max-height: 280px;
@@ -200,25 +115,6 @@ button.action:hover { background: #1a1a4e; }
   border-radius: 3px;
 }
 .add-monster button:hover { background: #1a1a4e; }
-.empty-pane {
-  color: #555;
-  text-align: center;
-  padding: 60px 20px;
-  font-size: 16px;
-}
-.reset-btn {
-  font-family: 'Courier New', monospace;
-  background: #8b0000;
-  color: #e0e0e0;
-  border: 1px solid #a00;
-  padding: 4px 14px;
-  cursor: pointer;
-  font-size: 13px;
-  border-radius: 4px;
-  vertical-align: middle;
-  margin-left: 12px;
-}
-.reset-btn:hover { background: #a00; }
 .section-label {
   font-size: 11px;
   color: #888;
@@ -289,6 +185,7 @@ button.action:hover { background: #1a1a4e; }
 
 <script src="nav.js"></script>
 <script src="constants.js"></script>
+<script src="shared.js"></script>
 <script>
 function getDefaultMonsters() {
   return {
@@ -321,11 +218,11 @@ function genId() {
 }
 
 function load() {
-  try { adventures = JSON.parse(localStorage.getItem("adventures")) || []; } catch(e) { adventures = []; }
+  adventures = loadJSON("adventures", []);
 }
 
 function save() {
-  localStorage.setItem("adventures", JSON.stringify(adventures));
+  saveJSON("adventures", adventures);
 }
 
 function getAdv() {

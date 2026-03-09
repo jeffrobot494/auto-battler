@@ -4,20 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Map</title>
+<link rel="stylesheet" href="shared.css">
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; }
-body {
-  font-family: 'Courier New', monospace;
-  background: #1a1a2e;
-  color: #e0e0e0;
-  padding: 20px;
-}
-h1 {
-  text-align: center;
-  color: #c4a747;
-  margin-bottom: 20px;
-  font-size: 28px;
-}
 .map-container {
   max-width: 1000px;
   margin: 0 auto;
@@ -51,6 +39,7 @@ h1 {
 
 <script src="nav.js"></script>
 <script src="constants.js"></script>
+<script src="shared.js"></script>
 <script>
 const MAP_W = 80;
 const MAP_H = 40;
@@ -58,7 +47,7 @@ const MAP_H = 40;
 let adventures = [];
 
 function loadAdventures() {
-  try { adventures = JSON.parse(localStorage.getItem("adventures")) || []; } catch(e) { adventures = []; }
+  adventures = loadJSON("adventures", []);
 }
 
 // Generate a rough circular island shape using seeded noise

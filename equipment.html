@@ -4,79 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Equipment</title>
+<link rel="stylesheet" href="shared.css">
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; }
-body {
-  font-family: 'Courier New', monospace;
-  background: #1a1a2e;
-  color: #e0e0e0;
-  padding: 20px;
-}
-h1 {
-  text-align: center;
-  color: #c4a747;
-  margin-bottom: 20px;
-  font-size: 28px;
-}
-.container {
-  display: flex;
-  gap: 20px;
-  max-width: 1200px;
-  margin: 0 auto;
-}
-.panel {
-  background: #16213e;
-  border: 2px solid #0f3460;
-  padding: 20px;
-  border-radius: 8px;
-}
-.panel h2 {
-  color: #c4a747;
-  margin-bottom: 12px;
-  font-size: 18px;
-  border-bottom: 1px solid #0f3460;
-  padding-bottom: 8px;
-}
-.roster-panel {
-  width: 220px;
-  flex-shrink: 0;
-}
-.char-panel {
-  width: 340px;
-  flex-shrink: 0;
-}
-.items-panel {
-  flex: 1;
-}
-.roster-list {
-  list-style: none;
-  max-height: 500px;
-  overflow-y: auto;
-}
-.roster-list li {
-  padding: 8px 10px;
-  cursor: pointer;
-  border-bottom: 1px solid #0f3460;
-}
-.roster-list li:hover { background: #1a1a4e; }
-.roster-list li.selected { background: #0f3460; color: #c4a747; }
-.char-header {
-  display: flex;
-  gap: 14px;
-  margin-bottom: 14px;
-}
-.ascii-art {
-  background: #111;
-  padding: 8px;
-  border: 1px solid #333;
-  white-space: pre;
-  font-size: 13px;
-  line-height: 1.2;
-  color: #adf;
-  flex-shrink: 0;
-}
-.char-info { flex: 1; }
-.char-info .name { font-size: 18px; color: #c4a747; font-weight: bold; }
+.container { max-width: 1200px; }
+.roster-panel { width: 220px; flex-shrink: 0; }
+.char-panel { width: 340px; flex-shrink: 0; }
+.items-panel { flex: 1; }
+.char-header { gap: 14px; margin-bottom: 14px; }
+.ascii-art { padding: 8px; font-size: 13px; flex-shrink: 0; }
+.char-info .name { font-size: 18px; }
 .char-info p { margin-bottom: 3px; font-size: 13px; }
 .equip-section { margin-bottom: 12px; }
 .equip-section .label {
@@ -142,19 +78,7 @@ h1 {
 }
 .char-inv li .ubtn:hover { background: #a00; }
 .char-inv .empty-inv { color: #555; padding: 10px; text-align: center; }
-.item-list {
-  list-style: none;
-  max-height: 500px;
-  overflow-y: auto;
-}
-.item-list li {
-  padding: 8px 10px;
-  border-bottom: 1px solid #0f3460;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 13px;
-}
+.item-list li { font-size: 13px; }
 .item-list li .ebtn {
   background: #0f3460;
   color: #c4a747;
@@ -183,25 +107,6 @@ h1 {
 .stats-row .mini-stat .label { font-size: 9px; color: #888; }
 .stats-row .mini-stat .value { font-size: 14px; color: #fff; }
 .stats-row .mini-stat .mod { font-size: 10px; color: #c4a747; }
-.empty-pane {
-  color: #555;
-  text-align: center;
-  padding: 60px 20px;
-  font-size: 16px;
-}
-.reset-btn {
-  font-family: 'Courier New', monospace;
-  background: #8b0000;
-  color: #e0e0e0;
-  border: 1px solid #a00;
-  padding: 4px 14px;
-  cursor: pointer;
-  font-size: 13px;
-  border-radius: 4px;
-  vertical-align: middle;
-  margin-left: 12px;
-}
-.reset-btn:hover { background: #a00; }
 </style>
 </head>
 <body>
@@ -224,6 +129,8 @@ h1 {
           <p id="char-details"></p>
           <p id="char-hp"></p>
           <p id="char-ac"></p>
+          <p id="char-stamina"></p>
+          <p id="char-enc"></p>
         </div>
       </div>
       <div class="stats-row" id="stats-row"></div>
@@ -248,6 +155,7 @@ h1 {
 
 <script src="nav.js"></script>
 <script src="constants.js"></script>
+<script src="shared.js"></script>
 <script>
 
 let characters = [];
@@ -257,27 +165,20 @@ let equipment = {}; // { charId: { weapon: key|null, armor: key|null, items: [{k
 let selectedCharId = null;
 
 function loadState() {
-  try { characters = JSON.parse(localStorage.getItem("characters")) || []; } catch(e) { characters = []; }
-  try { partyIds = JSON.parse(localStorage.getItem("party")) || []; } catch(e) { partyIds = []; }
-  try { merchant = JSON.parse(localStorage.getItem("merchant")) || { gold: DEFAULT_GOLD, inventory: [] }; } catch(e) {}
-  try { equipment = JSON.parse(localStorage.getItem("equipment")) || {}; } catch(e) { equipment = {}; }
+  characters = loadJSON("characters", []);
+  partyIds = loadJSON("party", []);
+  merchant = loadJSON("merchant", { gold: DEFAULT_GOLD, inventory: [] });
+  equipment = loadJSON("equipment", {});
 }
 
 function saveState() {
-  localStorage.setItem("merchant", JSON.stringify(merchant));
-  localStorage.setItem("equipment", JSON.stringify(equipment));
+  saveJSON("merchant", merchant);
+  saveJSON("equipment", equipment);
 }
 
 function getCharEquip(id) {
   if (!equipment[id]) equipment[id] = { weapon: null, armor: null, items: [] };
   return equipment[id];
-}
-
-function calcAC(char) {
-  const eq = getCharEquip(char.id);
-  let ac = BASE_AC + mod(char.stats[1]);
-  if (eq.armor && ITEMS[eq.armor]) ac += ITEMS[eq.armor].ac;
-  return ac;
 }
 
 function availableItems() {
@@ -377,7 +278,11 @@ function renderCharPanel() {
   document.getElementById("char-name").textContent = c.name;
   document.getElementById("char-details").textContent = "Lv " + (c.level || 1) + " " + (c.sex === "M" ? "Male" : "Female") + ", Age " + c.age;
   document.getElementById("char-hp").textContent = "HP: " + c.hp + "/" + (c.maxHp || c.hp);
-  document.getElementById("char-ac").textContent = "AC: " + calcAC(c);
+  document.getElementById("char-ac").textContent = "AC: " + calcAC(c, getCharEquip(c.id), ITEMS);
+  document.getElementById("char-stamina").textContent = "Stamina: " + (c.stamina || 0) + "/" + (c.maxStamina || 0);
+  var enc = calcEncumbrance(eq, ITEMS);
+  var encMod = calcEncumbranceModifier(enc, c.stats[2]);
+  document.getElementById("char-enc").textContent = "Encumbrance: " + enc + " (x" + encMod.toFixed(1) + ")";
 
   // Attributes
   const statsRow = document.getElementById("stats-row");
@@ -476,11 +381,12 @@ document.getElementById("reset-btn").addEventListener("click", () => {
   if (!confirm("Reset all equipment assignments? This cannot be undone.")) return;
   equipment = {};
   selectedCharId = null;
-  localStorage.setItem("equipment", JSON.stringify(equipment));
+  saveJSON("equipment", equipment);
   render();
 });
 
 loadState();
+backfillCharacters(characters);
 var partyChars = characters.filter(c => partyIds.includes(c.id));
 if (partyChars.length) {
   selectedCharId = partyChars[0].id;

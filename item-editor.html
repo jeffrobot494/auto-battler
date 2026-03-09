@@ -4,142 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Item Editor</title>
+<link rel="stylesheet" href="shared.css">
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; }
-body {
-  font-family: 'Courier New', monospace;
-  background: #1a1a2e;
-  color: #e0e0e0;
-  padding: 20px;
-}
-h1 {
-  text-align: center;
-  color: #c4a747;
-  margin-bottom: 20px;
-  font-size: 28px;
-}
-.container {
-  display: flex;
-  gap: 20px;
-  max-width: 1400px;
-  margin: 0 auto;
-}
-.panel {
-  background: #16213e;
-  border: 2px solid #0f3460;
-  padding: 20px;
-  border-radius: 8px;
-}
-.panel h2 {
-  color: #c4a747;
-  margin-bottom: 12px;
-  font-size: 18px;
-  border-bottom: 1px solid #0f3460;
-  padding-bottom: 8px;
-}
-.list-panel {
-  width: 240px;
-  flex-shrink: 0;
-}
-.editor-panel {
-  width: 380px;
-  flex-shrink: 0;
-}
-.preview-panel {
-  flex: 1;
-}
-.item-list {
-  list-style: none;
-  max-height: 500px;
-  overflow-y: auto;
-}
-.item-list li {
-  padding: 8px 10px;
-  cursor: pointer;
-  border-bottom: 1px solid #0f3460;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.item-list li:hover { background: #1a1a4e; }
-.item-list li.selected { background: #0f3460; color: #c4a747; }
-.item-list li .delete-btn {
-  background: #8b0000;
-  color: #e0e0e0;
-  border: none;
-  font-family: 'Courier New', monospace;
-  cursor: pointer;
-  padding: 2px 6px;
-  font-size: 12px;
-  border-radius: 3px;
-}
-.item-list li .delete-btn:hover { background: #a00; }
-button.action {
-  font-family: 'Courier New', monospace;
-  background: #0f3460;
-  color: #c4a747;
-  border: 2px solid #c4a747;
-  padding: 10px 16px;
-  cursor: pointer;
-  font-size: 14px;
-  border-radius: 4px;
-  margin-top: 12px;
-  width: 100%;
-}
-button.action:hover { background: #1a1a4e; }
-.field { margin-bottom: 12px; }
-.field label {
-  display: block;
-  font-size: 11px;
-  color: #888;
-  margin-bottom: 4px;
-}
-.field input, .field textarea, .field select {
-  font-family: 'Courier New', monospace;
-  background: #111;
-  color: #e0e0e0;
-  border: 1px solid #0f3460;
-  padding: 6px 8px;
-  width: 100%;
-  border-radius: 3px;
-  font-size: 13px;
-}
-.field textarea { resize: vertical; min-height: 50px; }
-.ascii-art {
-  background: #111;
-  padding: 10px;
-  border: 1px solid #333;
-  white-space: pre;
-  font-size: 14px;
-  line-height: 1.2;
-  color: #adf;
-  margin-bottom: 12px;
-}
-.preview-stats p {
-  margin-bottom: 4px;
-  font-size: 13px;
-}
-.preview-stats .label { color: #888; }
-.preview-stats .val { color: #fff; }
-.empty-pane {
-  color: #555;
-  text-align: center;
-  padding: 60px 20px;
-  font-size: 16px;
-}
-.reset-btn {
-  font-family: 'Courier New', monospace;
-  background: #8b0000;
-  color: #e0e0e0;
-  border: 1px solid #a00;
-  padding: 4px 14px;
-  cursor: pointer;
-  font-size: 13px;
-  border-radius: 4px;
-  vertical-align: middle;
-  margin-left: 12px;
-}
-.reset-btn:hover { background: #a00; }
+.container { max-width: 1400px; }
+.list-panel { width: 240px; flex-shrink: 0; }
+.editor-panel { width: 380px; flex-shrink: 0; }
+.preview-panel { flex: 1; }
+button.action { margin-top: 12px; width: 100%; }
+.ascii-art { margin-bottom: 12px; }
 </style>
 </head>
 <body>
@@ -173,6 +45,10 @@ button.action:hover { background: #1a1a4e; }
         <label>PRICE</label>
         <input type="number" id="item-price" min="0" value="0">
       </div>
+      <div class="field">
+        <label>ENCUMBRANCE</label>
+        <input type="number" id="item-encumbrance" min="0" value="0">
+      </div>
       <div class="field" id="field-damage">
         <label>DAMAGE (dice expr)</label>
         <input type="text" id="item-damage" placeholder="e.g. 1d8">
@@ -184,6 +60,9 @@ button.action:hover { background: #1a1a4e; }
       <div class="field" id="field-effect">
         <label>EFFECT</label>
         <input type="text" id="item-effect" placeholder="e.g. Restore 1d6 + 2 HP">
+      </div>
+      <div class="field">
+        <label><input type="checkbox" id="item-consumable"> CONSUMABLE</label>
       </div>
       <div class="field">
         <label>DESCRIPTION</label>
@@ -208,6 +87,7 @@ button.action:hover { background: #1a1a4e; }
 
 <script src="nav.js"></script>
 <script src="constants.js"></script>
+<script src="shared.js"></script>
 <script>
 function getDefaultItems() {
   return JSON.parse(JSON.stringify(DEFAULT_ITEMS));
@@ -286,9 +166,11 @@ function renderEditor() {
   document.getElementById("item-name").value = item.name;
   document.getElementById("item-type").value = item.type || "weapon";
   document.getElementById("item-price").value = item.price || 0;
+  document.getElementById("item-encumbrance").value = item.encumbrance || 0;
   document.getElementById("item-damage").value = item.damage || "";
   document.getElementById("item-ac").value = item.ac || 0;
   document.getElementById("item-effect").value = item.effect || "";
+  document.getElementById("item-consumable").checked = !!item.consumable;
   document.getElementById("item-desc").value = item.desc || "";
   document.getElementById("item-ascii").value = item.ascii || "";
 
@@ -311,6 +193,7 @@ function renderPreview() {
   html += '<p><span class="label">Name:</span> <span class="val">' + item.name + '</span></p>';
   html += '<p><span class="label">Type:</span> <span class="val">' + (item.type || "weapon") + '</span></p>';
   html += '<p><span class="label">Price:</span> <span class="val">' + (item.price || 0) + 'g</span></p>';
+  html += '<p><span class="label">Encumbrance:</span> <span class="val">' + (item.encumbrance || 0) + '</span></p>';
   if (item.type === "weapon") {
     html += '<p><span class="label">Damage:</span> <span class="val">' + (item.damage || "-") + '</span></p>';
   }
@@ -319,6 +202,9 @@ function renderPreview() {
   }
   if (item.type === "consumable") {
     html += '<p><span class="label">Effect:</span> <span class="val">' + (item.effect || "-") + '</span></p>';
+  }
+  if (item.consumable) {
+    html += '<p><span class="label">Consumable:</span> <span class="val">Yes</span></p>';
   }
   if (item.desc) {
     html += '<p style="margin-top:8px"><span class="label">Description:</span></p>';
@@ -357,11 +243,19 @@ function autoSaveField(fieldId, prop, parser) {
 
 autoSaveField("item-name", "name");
 autoSaveField("item-price", "price", v => parseInt(v) || 0);
+autoSaveField("item-encumbrance", "encumbrance", v => parseInt(v) || 0);
 autoSaveField("item-damage", "damage");
 autoSaveField("item-ac", "ac", v => parseInt(v) || 0);
 autoSaveField("item-effect", "effect");
 autoSaveField("item-desc", "desc");
 autoSaveField("item-ascii", "ascii");
+
+document.getElementById("item-consumable").addEventListener("change", () => {
+  if (!selectedKey || !items[selectedKey]) return;
+  items[selectedKey].consumable = document.getElementById("item-consumable").checked;
+  saveItems();
+  renderPreview();
+});
 
 document.getElementById("item-type").addEventListener("change", () => {
   if (!selectedKey || !items[selectedKey]) return;
@@ -387,6 +281,7 @@ document.getElementById("new-item-btn").addEventListener("click", () => {
   items[key] = {
     name: name,
     price: 10,
+    encumbrance: 1,
     type: "weapon",
     damage: "1d4",
     desc: "",

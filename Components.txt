@@ -124,3 +124,27 @@ This is a new component that lets you rest the party. The list of characters in 
 9. XP and Level Up
 We will now track character's experience points and level. When a monster dies, it's experience points are divided among the living characters in the party. When a character crosses the next level's XP threshold, they "level up". There is a new "Level up" page. On the left is the list of characters in the party. In the middle is the character pane with all the character's stats. When a character levels up, they get one attribute point to spend. The number of attribute points the player has to spend on this character is shown on the page. Next to each attribute is a plus button. Clicking the plus button spends an attribute point to increase that attribute by one, if the point is available. The character's stats immediately update to reflect the changed attribute. Also, when a character levels up, they get +1 max hitpoint. When they level up in combat, this will increase their maximum but not their current hitpoints. The amount of XP a character needs to level up is equal to their level times 10. When a character levels up, their experience points reset to zero.
 
+10. Stamina System
+
+Maximum Stamina: Equal to a configurable constant times the character's Constitution score.
+
+Stamina Drain: When a character attacks or is attacked, they lose a base amount of stamina (configurable constant), modified by their encumbrance modifier.
+
+Encumbrance:
+- All items now have an encumbrance value (set in the Item Editor), from health potions to daggers to arrows to armor pieces.
+- A character's encumbrance score is the total encumbrance of all items they have equipped/in their inventory.
+- A character's max encumbrance equals their Constitution score times a configurable multiplier (default 1).
+- The encumbrance modifier = (encumbrance score / max encumbrance) * ENCUMBRANCE_MAX, clamped to [ENCUMBRANCE_MIN, ENCUMBRANCE_MAX].
+  - High-CON characters can carry heavier gear with less penalty.
+  - Example: CON 14 character with sword+chainmail (enc 10): modifier = (10/14)*10 = 7.1
+- The encumbrance modifier multiplies the base stamina drain per action and affects stamina-based damage reduction.
+
+Stamina Depletion Penalty: When a character has no stamina remaining, all attacks against them hit automatically (AC is bypassed).
+
+Stamina-Based Damage Reduction: When a character has stamina remaining and an attack hits them, they automatically spend stamina to reduce incoming damage.
+- The stamina-to-damage ratio is configurable (e.g. 2:1 means spending 2 stamina prevents 1 damage).
+- A character can only spend as much stamina as they have remaining.
+- Any damage not prevented by stamina carries over to hit points normally.
+
+Stamina Recovery: Stamina is replenished at a configurable rate per day of rest.
+
