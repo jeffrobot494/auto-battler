@@ -133,11 +133,9 @@ Stamina Drain: When a character attacks or is attacked, they lose a base amount 
 Encumbrance:
 - All items now have an encumbrance value (set in the Item Editor), from health potions to daggers to arrows to armor pieces.
 - A character's encumbrance score is the total encumbrance of all items they have equipped/in their inventory.
-- A character's max encumbrance equals their Constitution score times a configurable multiplier (default 1).
-- The encumbrance modifier = (encumbrance score / max encumbrance) * ENCUMBRANCE_MAX, clamped to [ENCUMBRANCE_MIN, ENCUMBRANCE_MAX].
-  - High-CON characters can carry heavier gear with less penalty.
-  - Example: CON 14 character with sword+chainmail (enc 10): modifier = (10/14)*10 = 7.1
-- The encumbrance modifier multiplies the base stamina drain per action and affects stamina-based damage reduction.
+- The encumbrance score is converted into an encumbrance modifier ranging from 1 to 10 using a formula with intuitive, tweakable constants.
+  - Example: A character with just a dagger might have an encumbrance modifier of ~1.5, while a character in plate armor with a sword might have a modifier of ~10.
+- The encumbrance modifier multiplies the base stamina drain per action.
 
 Stamina Depletion Penalty: When a character has no stamina remaining, all attacks against them hit automatically (AC is bypassed).
 
@@ -148,3 +146,31 @@ Stamina-Based Damage Reduction: When a character has stamina remaining and an at
 
 Stamina Recovery: Stamina is replenished at a configurable rate per day of rest.
 
+11. Time and the Calendar Component
+Time is tracked and passes in the game. 
+When the party rests, a day passes.
+When the party fights an encounter, an hour passes. 
+We will add a new component/page: The Calendar.
+The calendar shows the day and time. When the calendar resets, it starts at day 1. 
+The calendar is just a linear list of days. It doesn't have months or weeks. 
+There are no events on the calendar yet, but we may place some. 
+So the calendar page, to begin with, is just a centered vertical, scrolling list of days 1 through 100. No information about each day. The current day is highlighted. The current time is also shown. 
+There is a "Wait" button which increments the hour by one. 
+
+12. Fleeing Battle
+The player has the option to flee from battle any time they choose. 
+On the Adventure screen, next to the Pause button, is a "Flee" button. 
+Once that button is pressed, it disables and cannot be interacted with again (until the next adventure of course)
+At the START of the next turn of the party, the party members attempt to flee. 
+If the player presses the Flee button during their turn, their party members will finish all their attacks, then the monsters will take their turn, then the Fleeing occurs.
+Each member of the party flees separately.
+For each member of the party, we make a check, and if they succeed, they flee successfully. If they fail the check they die and their gear is lost.
+A character's chance to flee is derived from their remaining stamina, their remaining hitpoints, and the number of other living characters in the party. 
+I'm not sure exactly what the formula should be, but here are some examples to help us hone in on it. 
+If the character is fleeing with half health and half stamina, and is the only living party member, their chance of success is around 40%
+If the character is fleeing with half health, half stamina, and is one of five party members, their chance is around 80%
+Let's say the base chance is 40%, assuming the character has half health and half stamina. For each additional party member in the group, the chance goes up by 10%.
+For every point of health below half, we decrease the odds slightly. Same with stamina. 
+But let's say if the player is escaping with 1 hp and 5 stamina, now their base chance is 25%.
+Then, we also want to account for the proportionate number of people on the opposing team. If there are more people on the player's party trying to retreat than there are on the monsters side, then their odds should go up. But if there are more monsters than there are party members, the odds should go down. 
+After a successful retreat, we set the player's position to a random location. 

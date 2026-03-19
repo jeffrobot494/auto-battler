@@ -6,6 +6,7 @@
     { name: "Equipment", file: "equipment.html" },
     { name: "Adventure", file: "adventure.html" },
     { name: "Resting", file: "resting.html" },
+    { name: "Calendar", file: "calendar.html" },
     { name: "Map", file: "map.html" },
     { name: "Monster Editor", file: "monster-editor.html" },
     { name: "Item Editor", file: "item-editor.html" },

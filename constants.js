@@ -20,6 +20,7 @@ let ENCUMBRANCE_MAX = 10;
 let STAMINA_DAMAGE_RATIO = 2;
 let STAMINA_ABSORB_PERCENT = 0.5;
 let STAMINA_REST_RATE = 10;
+let USE_MAP = false;
 
 // === Character Generation Constants ===
 let MIN_STAT_TOTAL = 70;
@@ -56,6 +57,7 @@ const GAME_DEFAULTS = {
   STAMINA_DAMAGE_RATIO: 2,
   STAMINA_ABSORB_PERCENT: 0.5,
   STAMINA_REST_RATE: 10,
+  USE_MAP: false,
   MIN_STAT_TOTAL: 70,
   MIN_HP: 4,
   FEMALE_STR_PENALTY: 2,
@@ -94,6 +96,7 @@ const GAME_DEFAULTS = {
       if (saved.STAMINA_DAMAGE_RATIO !== undefined) STAMINA_DAMAGE_RATIO = saved.STAMINA_DAMAGE_RATIO;
       if (saved.STAMINA_ABSORB_PERCENT !== undefined) STAMINA_ABSORB_PERCENT = saved.STAMINA_ABSORB_PERCENT;
       if (saved.STAMINA_REST_RATE !== undefined) STAMINA_REST_RATE = saved.STAMINA_REST_RATE;
+      if (saved.USE_MAP !== undefined) USE_MAP = saved.USE_MAP;
       if (saved.MIN_STAT_TOTAL !== undefined) MIN_STAT_TOTAL = saved.MIN_STAT_TOTAL;
       if (saved.MIN_HP !== undefined) MIN_HP = saved.MIN_HP;
       if (saved.FEMALE_STR_PENALTY !== undefined) FEMALE_STR_PENALTY = saved.FEMALE_STR_PENALTY;
@@ -132,6 +135,7 @@ function getGameSetting(key) {
     case "STAMINA_DAMAGE_RATIO": return STAMINA_DAMAGE_RATIO;
     case "STAMINA_ABSORB_PERCENT": return STAMINA_ABSORB_PERCENT;
     case "STAMINA_REST_RATE": return STAMINA_REST_RATE;
+    case "USE_MAP": return USE_MAP;
     case "MIN_STAT_TOTAL": return MIN_STAT_TOTAL;
     case "MIN_HP": return MIN_HP;
     case "FEMALE_STR_PENALTY": return FEMALE_STR_PENALTY;

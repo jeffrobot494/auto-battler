@@ -130,6 +130,7 @@ var SETTINGS_META = [
   { key: "REST_HEAL", label: "Rest Heal Amount", type: "number", group: "economy", min: 1 },
   { key: "REST_COST_PER_CHAR", label: "Rest Cost Per Char", type: "number", group: "economy", min: 0 },
   { key: "MSG_TIMEOUT", label: "Message Timeout (ms)", type: "number", group: "economy", min: 500, max: 10000, step: 500 },
+  { key: "USE_MAP", label: "Use Map", type: "checkbox", group: "economy" },
   { key: "MIN_STAT_TOTAL", label: "Min Stat Total", type: "number", group: "chargen", min: 18, max: 108 },
   { key: "MIN_HP", label: "Minimum HP", type: "number", group: "chargen", min: 1 },
   { key: "FEMALE_STR_PENALTY", label: "Female STR Penalty", type: "number", group: "chargen", min: 0, max: 10 },
@@ -173,7 +174,8 @@ var SETTING_DESCS = {
   HIRE_COST_MIN: "Lowest possible hire cost in gold",
   HIRE_COST_MAX: "Highest possible hire cost in gold",
   HIRE_COST_QUALITY_SCALE: "Multiplier controlling how fast hire costs ramp up",
-  HIRE_COST_HP_WEIGHT: "Weight of HP in hire cost calculation"
+  HIRE_COST_HP_WEIGHT: "Weight of HP in hire cost calculation",
+  USE_MAP: "Require traveling to adventure location on the map before starting"
 };
 
 function buildForm() {
@@ -197,11 +199,15 @@ function buildForm() {
     inputWrap.className = "setting-input";
     var input = document.createElement("input");
     input.id = "setting-" + s.key;
-    input.type = s.type;
-    if (s.type === "number") {
-      if (s.min !== undefined) input.min = s.min;
-      if (s.max !== undefined) input.max = s.max;
-      if (s.step !== undefined) input.step = s.step;
+    if (s.type === "checkbox") {
+      input.type = "checkbox";
+    } else {
+      input.type = s.type;
+      if (s.type === "number") {
+        if (s.min !== undefined) input.min = s.min;
+        if (s.max !== undefined) input.max = s.max;
+        if (s.step !== undefined) input.step = s.step;
+      }
     }
     inputWrap.appendChild(input);
 
@@ -220,7 +226,11 @@ function buildForm() {
 function loadSettings() {
   SETTINGS_META.forEach(function(s) {
     var input = document.getElementById("setting-" + s.key);
-    input.value = getGameSetting(s.key);
+    if (s.type === "checkbox") {
+      input.checked = !!getGameSetting(s.key);
+    } else {
+      input.value = getGameSetting(s.key);
+    }
   });
 }
 
@@ -230,6 +240,12 @@ function saveSettings() {
 
   SETTINGS_META.forEach(function(s) {
     var input = document.getElementById("setting-" + s.key);
+
+    if (s.type === "checkbox") {
+      settings[s.key] = input.checked;
+      return;
+    }
+
     var val = input.value.trim();
 
     if (s.type === "number") {
@@ -274,9 +290,14 @@ function saveSettings() {
 function resetDefaults() {
   if (!confirm("Reset all settings to defaults?")) return;
   localStorage.removeItem("gameSettings");
+  localStorage.removeItem("calendar");
   SETTINGS_META.forEach(function(s) {
     var input = document.getElementById("setting-" + s.key);
-    input.value = GAME_DEFAULTS[s.key];
+    if (s.type === "checkbox") {
+      input.checked = !!GAME_DEFAULTS[s.key];
+    } else {
+      input.value = GAME_DEFAULTS[s.key];
+    }
   });
   showMsg("All settings reset to defaults.", "success");
 }

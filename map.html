@@ -6,15 +6,18 @@
 <title>Map</title>
 <link rel="stylesheet" href="shared.css">
 <style>
+.map-page {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  align-items: flex-start;
+}
 .map-container {
-  max-width: 1000px;
-  margin: 0 auto;
   background: #16213e;
   border: 2px solid #0f3460;
   padding: 20px;
   border-radius: 8px;
-  display: flex;
-  justify-content: center;
+  display: inline-block;
 }
 #map-display {
   white-space: pre;
@@ -27,14 +30,72 @@
 .shore { color: #8a7a3a; }
 .marker { color: #c4a747; font-weight: bold; }
 .label { color: #e0e0e0; }
+.player { color: #ff4444; font-weight: bold; }
+
+.side-panel { width: 260px; flex-shrink: 0; }
+.side-panel .panel { margin-bottom: 12px; }
+.side-panel .loc-row { padding: 6px 0; border-bottom: 1px solid #0f3460; font-size: 14px; color: #e0e0e0; }
+.side-panel .loc-row:last-child { border-bottom: none; }
+.side-panel .loc-label { color: #888; font-size: 12px; }
+.side-panel .loc-value { color: #c4a747; }
+.side-panel .loc-desc { color: #999; font-size: 13px; font-style: italic; padding: 8px 0; line-height: 1.4; }
+
+.travel-controls { margin-top: 12px; display: flex; justify-content: center; }
+.dpad {
+  display: grid;
+  grid-template-columns: 60px 60px 60px;
+  grid-template-rows: 40px 40px 40px;
+  gap: 4px;
+}
+.dpad button {
+  font-family: 'Courier New', monospace;
+  font-size: 14px;
+  padding: 0;
+  cursor: pointer;
+  background: #16213e;
+  color: #e0e0e0;
+  border: 1px solid #0f3460;
+  border-radius: 4px;
+}
+.dpad button:hover { background: #1a1a4e; color: #c4a747; }
+.dpad .center-cell {
+  background: none;
+  border: none;
+  color: #c4a747;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 </style>
 </head>
 <body>
 
-<h1>-- Map --</h1>
+<h1>-- Map -- <button class="reset-btn" id="reset-btn">Reset</button></h1>
 
-<div class="map-container">
-  <div id="map-display"></div>
+<div class="map-page">
+  <div class="map-container">
+    <div id="map-display"></div>
+  </div>
+  <div class="side-panel">
+    <div class="panel" id="location-panel">
+      <h2>Location</h2>
+      <div id="location-info"></div>
+    </div>
+    <div class="travel-controls">
+      <div class="dpad">
+        <div></div>
+        <button id="btn-n">N</button>
+        <div></div>
+        <button id="btn-w">W</button>
+        <div class="center-cell" id="pos-display"></div>
+        <button id="btn-e">E</button>
+        <div></div>
+        <button id="btn-s">S</button>
+        <div></div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script src="nav.js"></script>
@@ -44,7 +105,8 @@
 const MAP_W = 80;
 const MAP_H = 40;
 
-let adventures = [];
+var adventures = [];
+var playerPos = loadJSON("playerPos", { x: 40, y: 20 });
 
 function loadAdventures() {
   adventures = loadJSON("adventures", []);
@@ -133,6 +195,11 @@ function renderMap() {
     }
   }
 
+  // Place player marker
+  if (playerPos.y >= 0 && playerPos.y < MAP_H && playerPos.x >= 0 && playerPos.x < MAP_W) {
+    charMap[playerPos.y][playerPos.x] = { ch: "X", cls: "player" };
+  }
+
   // Place markers and labels
   markers.forEach(m => {
     // Place the marker square
@@ -183,8 +250,56 @@ function renderMap() {
   }
 }
 
+var TERRAIN_DESCS = {
+  land: "Dense jungle interior. Thick canopy overhead filters the sunlight into dappled green shadows. The air is heavy with moisture and the sound of unseen creatures.",
+  shore: "The jungle thins here, giving way to sandy ground and the smell of salt air. Waves lap gently at the nearby shoreline.",
+  water: "Open water stretches before you. Best not to venture further without a boat."
+};
+
+function updateLocationPanel() {
+  var grid = generateIsland();
+  var terrain = grid[playerPos.y] && grid[playerPos.y][playerPos.x] || "water";
+  var terrainName = terrain.charAt(0).toUpperCase() + terrain.slice(1);
+
+  var info = document.getElementById("location-info");
+  info.innerHTML =
+    '<div class="loc-row"><span class="loc-label">Coordinates: </span><span class="loc-value">' + playerPos.x + ', ' + playerPos.y + '</span></div>' +
+    '<div class="loc-row"><span class="loc-label">Terrain: </span><span class="loc-value">' + terrainName + '</span></div>' +
+    '<div class="loc-desc">' + (TERRAIN_DESCS[terrain] || "") + '</div>';
+
+  document.getElementById("pos-display").textContent = playerPos.x + "," + playerPos.y;
+}
+
+function tryMove(dx, dy) {
+  var nx = playerPos.x + dx;
+  var ny = playerPos.y + dy;
+  if (nx < 0 || nx >= MAP_W || ny < 0 || ny >= MAP_H) return;
+
+  var grid = generateIsland();
+  var tile = grid[ny][nx];
+  if (tile === "water") return;
+
+  playerPos.x = nx;
+  playerPos.y = ny;
+  saveJSON("playerPos", playerPos);
+  renderMap();
+  updateLocationPanel();
+}
+
+document.getElementById("btn-n").addEventListener("click", function() { tryMove(0, -1); });
+document.getElementById("btn-s").addEventListener("click", function() { tryMove(0, 1); });
+document.getElementById("btn-w").addEventListener("click", function() { tryMove(-1, 0); });
+document.getElementById("btn-e").addEventListener("click", function() { tryMove(1, 0); });
+
+document.getElementById("reset-btn").addEventListener("click", function() {
+  if (!confirm("Reset map position?")) return;
+  localStorage.removeItem("playerPos");
+  location.reload();
+});
+
 loadAdventures();
 renderMap();
+updateLocationPanel();
 </script>
 
 </body>

@@ -164,6 +164,10 @@ document.getElementById("rest-btn").addEventListener("click", () => {
   });
 
   saveState();
+  var cal = loadJSON("calendar", { day: 1, hour: 0 });
+  cal.day += 1;
+  cal.hour = 0;
+  saveJSON("calendar", cal);
   render();
 });
 

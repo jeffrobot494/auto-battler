@@ -182,6 +182,7 @@
 .log-info { color: #c4a747; }
 .log-encounter { color: #5599ff; font-weight: bold; margin-top: 6px; }
 .log-result { color: #c4a747; font-weight: bold; font-size: 14px; margin-top: 6px; }
+.log-flee { color: #c4a747; font-style: italic; }
 .empty-pane {
   padding: 40px 10px;
   font-size: 14px;
@@ -202,7 +203,11 @@
   <select id="adv-select"><option value="">-- Select Adventure --</option></select>
   <button id="start-btn" disabled>Start Adventure</button>
   <button id="pause-btn" style="display:none">Pause</button>
+  <button id="flee-btn" style="display:none">Flee</button>
   <button class="reset-btn" id="reset-adv-btn">Reset</button>
+</div>
+<div style="text-align:center;margin-top:-12px;margin-bottom:8px;">
+  <small id="map-status" style="color:#e07050;display:none;">Travel to this location on the map first</small>
 </div>
 
 <div class="container">
@@ -267,6 +272,7 @@ let equipment = {};
 let merchant = { gold: DEFAULT_GOLD, inventory: [] };
 let partyIds = [];
 let completedAdventures = [];
+let adventureProgress = {};
 
 function loadCompletedAdventures() {
   completedAdventures = loadJSON("completedAdventures", []);
@@ -279,6 +285,7 @@ function saveCompletedAdventures() {
 let combatState = null; // null when not running
 var combatPaused = false;
 var resumeCombat = null;
+var combatFleeing = false;
 let selectedCharIdx = null;
 let selectedMonIdx = null;
 
@@ -288,6 +295,7 @@ function loadAll() {
   equipment = loadJSON("equipment", {});
   merchant = loadJSON("merchant", { gold: DEFAULT_GOLD, inventory: [] });
   partyIds = loadJSON("party", []);
+  adventureProgress = loadJSON("adventureProgress", {});
   loadMonstersData();
   // Backfill xp/level/attributePoints for existing characters
   backfillCharacters(characters);
@@ -813,7 +821,14 @@ function monsterAttack(attacker, defender) {
   }
 }
 
+function calcFleeChance(unit) {
+  return 0.75;
+}
+
 async function runEncounter(encounter, encIdx) {
+  combatFleeing = false;
+  document.getElementById("flee-btn").disabled = false;
+
   logMsg("=== ENCOUNTER " + (encIdx + 1) + " ===", "log-encounter");
   if (encounter.description) logMsg(encounter.description, "log-info");
 
@@ -835,6 +850,25 @@ async function runEncounter(encounter, encIdx) {
     const sides = partyFirst ? ["party", "monsters"] : ["monsters", "party"];
     for (const side of sides) {
       if (side === "party") {
+        if (combatFleeing) {
+          logMsg("The party attempts to flee!", "log-flee");
+          await delay(800);
+          for (let i = 0; i < combatState.party.length; i++) {
+            var fp = combatState.party[i];
+            if (fp.hp <= 0) continue;
+            var chance = calcFleeChance(fp);
+            var fleeRoll = Math.random();
+            if (fleeRoll < chance) {
+              logMsg(fp.name + " escapes! (" + Math.round(chance * 100) + "% chance)", "log-flee");
+            } else {
+              fp.hp = 0;
+              logMsg(fp.name + " failed to flee and is killed! (" + Math.round(chance * 100) + "% chance)", "log-death");
+            }
+            renderAll();
+            await delay(600);
+          }
+          return "fled";
+        }
         for (let i = 0; i < combatState.party.length; i++) {
           const p = combatState.party[i];
           if (p.hp <= 0) continue;
@@ -915,6 +949,10 @@ async function startAdventure() {
   var pauseBtn = document.getElementById("pause-btn");
   pauseBtn.textContent = "Pause";
   pauseBtn.style.display = "";
+  combatFleeing = false;
+  var fleeBtn = document.getElementById("flee-btn");
+  fleeBtn.style.display = "";
+  fleeBtn.disabled = false;
 
   combatState = {
     party: buildPartyUnits(),
@@ -935,10 +973,16 @@ async function startAdventure() {
 
   await delay(1000);
 
+  var startEnc = adventureProgress[advId] || 0;
+  var lastEncIdx = startEnc;
+  if (startEnc > 0) {
+    logMsg("Resuming from encounter " + (startEnc + 1) + "...", "log-info");
+  }
   let won = true;
-  for (let i = 0; i < adv.encounters.length; i++) {
+  for (let i = startEnc; i < adv.encounters.length; i++) {
+    lastEncIdx = i;
     won = await runEncounter(adv.encounters[i], i);
-    if (!won) break;
+    if (won !== true) break;
     if (i < adv.encounters.length - 1) {
       logMsg("The party presses on...", "log-info");
       await delay(1500);
@@ -946,9 +990,12 @@ async function startAdventure() {
   }
 
   // --- Post-adventure ---
-  if (won) {
+  if (won === true) {
     logMsg("=== ADVENTURE COMPLETE! ===", "log-result");
     logMsg("Gold earned: " + combatState.goldEarned + "g", "log-result");
+
+    delete adventureProgress[advId];
+    saveJSON("adventureProgress", adventureProgress);
 
     // Mark adventure as completed
     if (completedAdventures.indexOf(advId) === -1) {
@@ -990,6 +1037,54 @@ async function startAdventure() {
     localStorage.setItem("party", JSON.stringify(partyIds));
     localStorage.setItem("equipment", JSON.stringify(equipment));
 
+  } else if (won === "fled") {
+    logMsg("=== PARTY FLED ===", "log-result");
+
+    // Add gold earned so far to merchant
+    merchant.gold += combatState.goldEarned;
+    localStorage.setItem("merchant", JSON.stringify(merchant));
+
+    var deadFled = combatState.party.filter(function(p) { return p.hp <= 0; });
+    var aliveFled = combatState.party.filter(function(p) { return p.hp > 0; });
+
+    // Dead characters: remove from characters/party, gear is LOST
+    deadFled.forEach(function(p) {
+      logMsg(p.name + " did not escape. Their gear is lost!", "log-death");
+      characters = characters.filter(function(c) { return c.id !== p.id; });
+      partyIds = partyIds.filter(function(pid) { return pid !== p.id; });
+      delete equipment[p.id];
+    });
+
+    // Surviving characters: update HP/stamina/xp/level
+    aliveFled.forEach(function(p) {
+      var c = characters.find(function(ch) { return ch.id === p.id; });
+      if (c) {
+        c.hp = p.hp;
+        c.stamina = p.stamina;
+        c.maxStamina = p.maxStamina;
+        c.xp = p.xp;
+        c.level = p.level;
+        c.attributePoints = p.attributePoints;
+        c.maxHp = p.maxHp;
+      }
+    });
+
+    // Randomize player position
+    var fleeX = Math.floor(Math.random() * 60) + 10;
+    var fleeY = Math.floor(Math.random() * 20) + 10;
+    saveJSON("playerPos", { x: fleeX, y: fleeY });
+
+    localStorage.setItem("characters", JSON.stringify(characters));
+    localStorage.setItem("party", JSON.stringify(partyIds));
+    localStorage.setItem("equipment", JSON.stringify(equipment));
+
+    logMsg("Gold earned: " + combatState.goldEarned + "g", "log-info");
+    if (aliveFled.length > 0) logMsg("Survivors: " + aliveFled.map(function(p) { return p.name; }).join(", "), "log-info");
+    adventureProgress[advId] = lastEncIdx;
+    saveJSON("adventureProgress", adventureProgress);
+
+    logMsg("The party flees to an unknown location!", "log-flee");
+
   } else {
     logMsg("=== TOTAL PARTY WIPE ===", "log-result");
     logMsg("Gold earned so far: " + combatState.goldEarned + "g (added to merchant)", "log-result");
@@ -997,6 +1092,9 @@ async function startAdventure() {
 
     merchant.gold += combatState.goldEarned;
     localStorage.setItem("merchant", JSON.stringify(merchant));
+
+    delete adventureProgress[advId];
+    saveJSON("adventureProgress", adventureProgress);
 
     // Remove all party characters
     combatState.party.forEach(p => {
@@ -1010,8 +1108,14 @@ async function startAdventure() {
     localStorage.setItem("equipment", JSON.stringify(equipment));
   }
 
+  var cal = loadJSON("calendar", { day: 1, hour: 0 });
+  cal.day += 1;
+  saveJSON("calendar", cal);
+
   combatState = null;
   document.getElementById("pause-btn").style.display = "none";
+  document.getElementById("flee-btn").style.display = "none";
+  combatFleeing = false;
   combatPaused = false;
   resumeCombat = null;
   document.getElementById("start-btn").disabled = false;
@@ -1037,7 +1141,28 @@ function addToMerchantInv(key, qty) {
 
 // --- Init ---
 document.getElementById("adv-select").addEventListener("change", () => {
-  document.getElementById("start-btn").disabled = !document.getElementById("adv-select").value;
+  var advId = document.getElementById("adv-select").value;
+  var startBtn = document.getElementById("start-btn");
+  var mapStatus = document.getElementById("map-status");
+
+  if (!advId) {
+    startBtn.disabled = true;
+    mapStatus.style.display = "none";
+    return;
+  }
+
+  if (USE_MAP) {
+    var adv = adventures.find(a => a.id === advId);
+    var playerPos = loadJSON("playerPos", { x: 40, y: 20 });
+    if (adv && (adv.x !== playerPos.x || adv.y !== playerPos.y)) {
+      startBtn.disabled = true;
+      mapStatus.style.display = "";
+      return;
+    }
+  }
+
+  startBtn.disabled = false;
+  mapStatus.style.display = "none";
 });
 
 document.getElementById("start-btn").addEventListener("click", startAdventure);
@@ -1056,10 +1181,18 @@ document.getElementById("pause-btn").addEventListener("click", function() {
   }
 });
 
+document.getElementById("flee-btn").addEventListener("click", function() {
+  combatFleeing = true;
+  this.disabled = true;
+  logMsg(">> Flee ordered! The party will attempt to escape at the start of their next turn. <<", "log-flee");
+});
+
 document.getElementById("reset-adv-btn").addEventListener("click", function() {
   if (!confirm("Reset all completed adventures? They will reappear in the dropdown.")) return;
   completedAdventures = [];
   localStorage.removeItem("completedAdventures");
+  adventureProgress = {};
+  localStorage.removeItem("adventureProgress");
   renderAdventureSelect();
 });
 
