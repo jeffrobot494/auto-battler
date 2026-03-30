@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Environment Editor</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+.container { max-width: 1400px; }
+.list-panel {
+  width: 240px;
+  flex-shrink: 0;
+}
+.editor-panel {
+  width: 380px;
+  flex-shrink: 0;
+}
+.preview-panel {
+  flex: 1;
+}
+button.action { margin-top: 12px; width: 100%; }
+.preview-section {
+  margin-bottom: 16px;
+}
+.preview-section .section-label {
+  font-size: 11px;
+  color: #888;
+  margin-bottom: 6px;
+}
+.preview-desc {
+  color: #e0e0e0;
+  font-size: 13px;
+  font-style: italic;
+  padding: 6px 0;
+  border-bottom: 1px solid #0f3460;
+}
+.preview-desc:last-child { border-bottom: none; }
+.monster-tag {
+  display: inline-block;
+  background: #0f3460;
+  color: #c4a747;
+  padding: 3px 8px;
+  border-radius: 3px;
+  font-size: 12px;
+  margin: 2px 4px 2px 0;
+}
+</style>
+</head>
+<body>
+
+<h1>-- Environment Editor -- <button class="reset-btn" id="reset-btn">Reset</button></h1>
+
+<div class="container">
+  <div class="panel list-panel">
+    <h2>Environments</h2>
+    <ul class="monster-list" id="env-list"></ul>
+    <button class="action" id="new-env-btn">+ New Environment</button>
+  </div>
+
+  <div class="panel editor-panel">
+    <div class="empty-pane" id="editor-empty">Select or create an environment.</div>
+    <div id="editor-display" style="display:none">
+      <div class="field">
+        <label>NAME</label>
+        <input type="text" id="env-name" placeholder="Environment name...">
+      </div>
+      <div class="field">
+        <label>DESCRIPTIONS (one per line)</label>
+        <textarea id="env-descs" style="min-height:100px;" placeholder="One description per line..."></textarea>
+      </div>
+      <div class="field">
+        <label>ENCOUNTER DESCRIPTIONS (one per line)</label>
+        <textarea id="env-enc-descs" style="min-height:100px;" placeholder="One encounter description per line..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel preview-panel">
+    <h2>Preview</h2>
+    <div class="empty-pane" id="preview-empty">Select an environment to preview.</div>
+    <div id="preview-display" style="display:none">
+      <div id="preview-content"></div>
+    </div>
+  </div>
+</div>
+
+<script src="nav.js"></script>
+<script src="constants.js"></script>
+<script src="shared.js"></script>
+<script>
+var environments = {};
+var selectedKey = null;
+
+function makeKey(name) {
+  return name.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+}
+
+function loadEnvironments() {
+  environments = JSON.parse(JSON.stringify(ENVIRONMENTS));
+}
+
+function saveEnvironments() {
+  localStorage.setItem("environments", JSON.stringify(environments));
+  // Update the global
+  Object.keys(ENVIRONMENTS).forEach(function(k) { delete ENVIRONMENTS[k]; });
+  Object.keys(environments).forEach(function(k) { ENVIRONMENTS[k] = environments[k]; });
+}
+
+function loadMonsters() {
+  try {
+    var saved = localStorage.getItem("monsters");
+    if (saved) return JSON.parse(saved);
+  } catch(e) {}
+  return {};
+}
+
+function renderList() {
+  var list = document.getElementById("env-list");
+  list.innerHTML = "";
+  Object.keys(environments).forEach(function(key) {
+    var env = environments[key];
+    var li = document.createElement("li");
+    if (key === selectedKey) li.classList.add("selected");
+
+    var span = document.createElement("span");
+    span.textContent = env.name;
+    span.onclick = function() { selectedKey = key; render(); };
+
+    var del = document.createElement("button");
+    del.className = "delete-btn";
+    del.textContent = "X";
+    del.onclick = function(e) {
+      e.stopPropagation();
+      delete environments[key];
+      if (selectedKey === key) selectedKey = null;
+      saveEnvironments();
+      render();
+    };
+
+    li.appendChild(span);
+    li.appendChild(del);
+    list.appendChild(li);
+  });
+}
+
+function renderEditor() {
+  if (!selectedKey || !environments[selectedKey]) {
+    document.getElementById("editor-empty").style.display = "block";
+    document.getElementById("editor-display").style.display = "none";
+    return;
+  }
+  document.getElementById("editor-empty").style.display = "none";
+  document.getElementById("editor-display").style.display = "block";
+
+  var env = environments[selectedKey];
+  document.getElementById("env-name").value = env.name;
+  document.getElementById("env-descs").value = (env.descriptions || []).join("\n");
+  document.getElementById("env-enc-descs").value = (env.encounterDescriptions || []).join("\n");
+}
+
+function renderPreview() {
+  if (!selectedKey || !environments[selectedKey]) {
+    document.getElementById("preview-empty").style.display = "block";
+    document.getElementById("preview-display").style.display = "none";
+    return;
+  }
+  document.getElementById("preview-empty").style.display = "none";
+  document.getElementById("preview-display").style.display = "block";
+
+  var env = environments[selectedKey];
+  var html = '<h3 style="color:#c4a747;margin-bottom:12px;">' + env.name + '</h3>';
+
+  html += '<div class="preview-section"><div class="section-label">DESCRIPTIONS</div>';
+  (env.descriptions || []).forEach(function(d) {
+    if (d.trim()) html += '<div class="preview-desc">' + d + '</div>';
+  });
+  html += '</div>';
+
+  html += '<div class="preview-section"><div class="section-label">ENCOUNTER DESCRIPTIONS</div>';
+  (env.encounterDescriptions || []).forEach(function(d) {
+    if (d.trim()) html += '<div class="preview-desc">' + d + '</div>';
+  });
+  html += '</div>';
+
+  // Show monsters assigned to this environment
+  var allMonsters = loadMonsters();
+  var assigned = [];
+  Object.keys(allMonsters).forEach(function(mk) {
+    var m = allMonsters[mk];
+    if (m.environments && m.environments.indexOf(selectedKey) >= 0) {
+      assigned.push(m.name);
+    }
+  });
+
+  html += '<div class="preview-section"><div class="section-label">MONSTERS IN THIS ENVIRONMENT</div>';
+  if (assigned.length > 0) {
+    assigned.forEach(function(name) {
+      html += '<span class="monster-tag">' + name + '</span>';
+    });
+  } else {
+    html += '<div style="color:#555;font-size:13px;">No monsters assigned to this environment.</div>';
+  }
+  html += '</div>';
+
+  document.getElementById("preview-content").innerHTML = html;
+}
+
+function render() {
+  renderList();
+  renderEditor();
+  renderPreview();
+}
+
+// Auto-save on input
+document.getElementById("env-name").addEventListener("input", function() {
+  if (!selectedKey || !environments[selectedKey]) return;
+  var newName = document.getElementById("env-name").value;
+  environments[selectedKey].name = newName;
+  var newKey = makeKey(newName);
+  if (newKey && newKey !== selectedKey && !environments[newKey]) {
+    environments[newKey] = environments[selectedKey];
+    delete environments[selectedKey];
+    selectedKey = newKey;
+    renderList();
+  }
+  saveEnvironments();
+  renderPreview();
+});
+
+document.getElementById("env-descs").addEventListener("input", function() {
+  if (!selectedKey || !environments[selectedKey]) return;
+  var lines = document.getElementById("env-descs").value.split("\n").filter(function(l) { return l.trim() !== ""; });
+  environments[selectedKey].descriptions = lines;
+  saveEnvironments();
+  renderPreview();
+});
+
+document.getElementById("env-enc-descs").addEventListener("input", function() {
+  if (!selectedKey || !environments[selectedKey]) return;
+  var lines = document.getElementById("env-enc-descs").value.split("\n").filter(function(l) { return l.trim() !== ""; });
+  environments[selectedKey].encounterDescriptions = lines;
+  saveEnvironments();
+  renderPreview();
+});
+
+document.getElementById("new-env-btn").addEventListener("click", function() {
+  var name = "New Environment";
+  var key = makeKey(name);
+  var i = 1;
+  while (environments[key]) { name = "New Environment " + (++i); key = makeKey(name); }
+  environments[key] = {
+    name: name,
+    descriptions: [],
+    encounterDescriptions: []
+  };
+  selectedKey = key;
+  saveEnvironments();
+  render();
+  document.getElementById("env-name").focus();
+});
+
+document.getElementById("reset-btn").addEventListener("click", function() {
+  if (!confirm("Reset all environments to defaults? This cannot be undone.")) return;
+  environments = JSON.parse(JSON.stringify(DEFAULT_ENVIRONMENTS));
+  selectedKey = null;
+  saveEnvironments();
+  render();
+});
+
+loadEnvironments();
+render();
+</script>
+
+</body>
+</html>

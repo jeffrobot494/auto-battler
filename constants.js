@@ -22,6 +22,10 @@ let STAMINA_ABSORB_PERCENT = 0.5;
 let STAMINA_REST_RATE = 10;
 let USE_MAP = false;
 
+// === Adventure Generation Constants ===
+let BOSS_CHANCE = 0.25;
+let MINIBOSS_CHANCE = 0.35;
+
 // === Character Generation Constants ===
 let MIN_STAT_TOTAL = 70;
 let MIN_HP = 4;
@@ -67,7 +71,9 @@ const GAME_DEFAULTS = {
   HIRE_COST_MIN: 10,
   HIRE_COST_MAX: 100,
   HIRE_COST_QUALITY_SCALE: 2,
-  HIRE_COST_HP_WEIGHT: 3
+  HIRE_COST_HP_WEIGHT: 3,
+  BOSS_CHANCE: 0.25,
+  MINIBOSS_CHANCE: 0.35
 };
 
 // === Hydrate from localStorage ===
@@ -107,6 +113,8 @@ const GAME_DEFAULTS = {
       if (saved.HIRE_COST_MAX !== undefined) HIRE_COST_MAX = saved.HIRE_COST_MAX;
       if (saved.HIRE_COST_QUALITY_SCALE !== undefined) HIRE_COST_QUALITY_SCALE = saved.HIRE_COST_QUALITY_SCALE;
       if (saved.HIRE_COST_HP_WEIGHT !== undefined) HIRE_COST_HP_WEIGHT = saved.HIRE_COST_HP_WEIGHT;
+      if (saved.BOSS_CHANCE !== undefined) BOSS_CHANCE = saved.BOSS_CHANCE;
+      if (saved.MINIBOSS_CHANCE !== undefined) MINIBOSS_CHANCE = saved.MINIBOSS_CHANCE;
     }
   } catch(e) {}
 })();
@@ -146,6 +154,8 @@ function getGameSetting(key) {
     case "HIRE_COST_MAX": return HIRE_COST_MAX;
     case "HIRE_COST_QUALITY_SCALE": return HIRE_COST_QUALITY_SCALE;
     case "HIRE_COST_HP_WEIGHT": return HIRE_COST_HP_WEIGHT;
+    case "BOSS_CHANCE": return BOSS_CHANCE;
+    case "MINIBOSS_CHANCE": return MINIBOSS_CHANCE;
     default: return undefined;
   }
 }
@@ -518,6 +528,117 @@ const ITEMS = {
     ].join("\n"),
   },
 };
+
+// === Default Environments ===
+const DEFAULT_ENVIRONMENTS = {
+  cave: {
+    name: "Cave",
+    descriptions: [
+      "A dark cavern system beneath the island's hills.",
+      "Damp tunnels echo with dripping water and scuttling creatures.",
+      "Stalactites hang from the low ceiling like stone fangs."
+    ],
+    encounterDescriptions: [
+      "Something stirs in the darkness ahead.",
+      "Glowing eyes appear from a side tunnel.",
+      "A guttural growl reverberates off the stone walls."
+    ]
+  },
+  forest: {
+    name: "Forest",
+    descriptions: [
+      "Ancient trees tower overhead, their canopy blocking most sunlight.",
+      "A dense woodland where strange creatures lurk between the trunks.",
+      "Twisted roots and thick undergrowth make every step treacherous."
+    ],
+    encounterDescriptions: [
+      "Branches snap nearby as something approaches.",
+      "A shadow darts between the trees ahead.",
+      "The forest goes silent — something is watching."
+    ]
+  },
+  swamp: {
+    name: "Swamp",
+    descriptions: [
+      "Murky water and rotting vegetation stretch in every direction.",
+      "Thick fog hangs over the fetid marshland.",
+      "Bubbles rise from the dark water as unseen things move below."
+    ],
+    encounterDescriptions: [
+      "The murky water ripples as something surfaces.",
+      "A shape rises from the fog ahead.",
+      "Squelching footsteps approach from the reeds."
+    ]
+  },
+  ruins: {
+    name: "Ruins",
+    descriptions: [
+      "Crumbling stone walls mark what was once a great settlement.",
+      "Overgrown ruins hide dark passages and forgotten chambers.",
+      "Ancient carvings on broken pillars hint at a lost civilization."
+    ],
+    encounterDescriptions: [
+      "Something scurries behind a collapsed wall.",
+      "A rattling sound echoes from a dark doorway.",
+      "Dust falls from the ceiling as something moves above."
+    ]
+  },
+  shore: {
+    name: "Shore",
+    descriptions: [
+      "Rocky tidal pools and driftwood line the island's edge.",
+      "Waves crash against jagged rocks along the coast.",
+      "Salt spray and the cries of gulls fill the air."
+    ],
+    encounterDescriptions: [
+      "Something crawls from the surf onto the rocks.",
+      "A creature emerges from behind a large boulder.",
+      "The tide reveals something lurking in a shallow pool."
+    ]
+  }
+};
+
+// === Environments (loaded from localStorage or defaults) ===
+var ENVIRONMENTS = {};
+(function() {
+  try {
+    var saved = JSON.parse(localStorage.getItem("environments"));
+    if (saved && Object.keys(saved).length > 0) {
+      ENVIRONMENTS = saved;
+    } else {
+      ENVIRONMENTS = JSON.parse(JSON.stringify(DEFAULT_ENVIRONMENTS));
+    }
+  } catch(e) {
+    ENVIRONMENTS = JSON.parse(JSON.stringify(DEFAULT_ENVIRONMENTS));
+  }
+})();
+
+// === Dice Utility Functions ===
+function averageDice(str) {
+  var match = str.match(/(\d+)d(\d+)/);
+  if (!match) return 0;
+  var count = parseInt(match[1]);
+  var sides = parseInt(match[2]);
+  return count * (sides + 1) / 2;
+}
+
+function calcMonsterStrength(monster) {
+  var avgHp = averageDice(monster.hp);
+  var avgDmg;
+  if (monster.usesWeapon && monster.weapons) {
+    var wepDmgs = Object.values(monster.weapons).map(function(d) { return averageDice(d); });
+    avgDmg = wepDmgs.length > 0 ? wepDmgs.reduce(function(a, b) { return a + b; }, 0) / wepDmgs.length : 0;
+  } else {
+    avgDmg = averageDice(monster.dmg);
+  }
+  var atkBonus = monster.atk || 0;
+  var hitChance = Math.min(0.95, Math.max(0.05, (21 - (12 - atkBonus)) / 20));
+  var effectiveDmg = avgDmg * hitChance;
+  var incomingHitChance = Math.min(0.95, Math.max(0.05, (21 - monster.ac) / 20));
+  var survivalRounds = avgHp / (4 * incomingHitChance);
+  var strength = effectiveDmg * survivalRounds * (monster.poison ? 1.8 : 1.0);
+  return Math.round(strength * 100) / 100;
+}
 
 // === Hydrate ITEMS from localStorage (custom items) ===
 (function() {

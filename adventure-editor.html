@@ -145,7 +145,17 @@ button.action { margin-top: 12px; width: 100%; }
         <label>DESCRIPTION</label>
         <textarea id="adv-desc" placeholder="Adventure description..."></textarea>
       </div>
+      <div class="field">
+        <label>ENVIRONMENT</label>
+        <select id="adv-env">
+          <option value="">(none)</option>
+        </select>
+      </div>
       <div style="display:flex;gap:10px;">
+        <div class="field" style="flex:1">
+          <label>DIFFICULTY</label>
+          <div id="adv-diff" style="color:#c4a747;font-size:14px;padding:6px 0;">--</div>
+        </div>
         <div class="field" style="flex:1">
           <label>MAP X</label>
           <input type="number" id="adv-x" min="0" value="0">
@@ -189,11 +199,11 @@ button.action { margin-top: 12px; width: 100%; }
 <script>
 function getDefaultMonsters() {
   return {
-    giant_rat: { name: "Giant Rat", hp: "1d4", dmg: "1d2", ac: 10, atk: 0, poison: false, xp: 5, usesWeapon: false, weapons: null, ascii: "" },
-    giant_spider: { name: "Giant Spider", hp: "1d4", dmg: "1d2", ac: 12, atk: 1, poison: true, xp: 10, usesWeapon: false, weapons: null, ascii: "" },
-    giant_frog: { name: "Giant Frog", hp: "1d6", dmg: "1d4", ac: 12, atk: 1, poison: false, xp: 10, usesWeapon: false, weapons: null, ascii: "" },
-    goblin: { name: "Goblin", hp: "1d6", dmg: "by weapon", ac: 13, atk: 2, poison: false, xp: 15, usesWeapon: true, weapons: { dagger: "1d4", spear: "1d6", bow: "1d6" }, ascii: "" },
-    troll: { name: "Troll", hp: "3d6", dmg: "2d4", ac: 14, atk: 3, poison: false, xp: 50, usesWeapon: false, weapons: null, ascii: "" },
+    giant_rat: { name: "Giant Rat", hp: "1d4", dmg: "1d2", ac: 10, atk: 0, poison: false, xp: 5, usesWeapon: false, weapons: null, environments: ["cave", "ruins", "swamp"], relationships: { giant_rat: 0.9, giant_spider: 0.6 }, ascii: "" },
+    giant_spider: { name: "Giant Spider", hp: "1d4", dmg: "1d2", ac: 12, atk: 1, poison: true, xp: 10, usesWeapon: false, weapons: null, environments: ["cave", "forest"], relationships: { giant_rat: 0.6, giant_spider: 0.5 }, ascii: "" },
+    giant_frog: { name: "Giant Frog", hp: "1d6", dmg: "1d4", ac: 12, atk: 1, poison: false, xp: 10, usesWeapon: false, weapons: null, environments: ["swamp", "shore"], relationships: { giant_frog: 0.8 }, ascii: "" },
+    goblin: { name: "Goblin", hp: "1d6", dmg: "by weapon", ac: 13, atk: 2, poison: false, xp: 15, usesWeapon: true, weapons: { dagger: "1d4", spear: "1d6", bow: "1d6" }, environments: ["cave", "forest", "ruins"], relationships: { goblin: 0.9, giant_rat: 0.5, troll: 0.2 }, ascii: "" },
+    troll: { name: "Troll", hp: "3d6", dmg: "2d4", ac: 14, atk: 3, poison: false, xp: 50, usesWeapon: false, weapons: null, environments: ["cave", "swamp", "forest"], relationships: { goblin: 0.4 }, ascii: "" },
   };
 }
 
@@ -279,6 +289,18 @@ function renderAdvPanel() {
   document.getElementById("adv-desc").value = adv.description;
   document.getElementById("adv-x").value = adv.x || 0;
   document.getElementById("adv-y").value = adv.y || 0;
+  document.getElementById("adv-diff").textContent = adv.difficulty ? Math.round(adv.difficulty) : "--";
+
+  // Populate environment dropdown
+  var envSel = document.getElementById("adv-env");
+  envSel.innerHTML = '<option value="">(none)</option>';
+  Object.keys(ENVIRONMENTS).forEach(function(ek) {
+    var opt = document.createElement("option");
+    opt.value = ek;
+    opt.textContent = ENVIRONMENTS[ek].name;
+    if (adv.environment === ek) opt.selected = true;
+    envSel.appendChild(opt);
+  });
 
   const list = document.getElementById("enc-list");
   list.innerHTML = "";
@@ -485,6 +507,10 @@ document.getElementById("adv-x").addEventListener("input", () => {
 document.getElementById("adv-y").addEventListener("input", () => {
   const adv = getAdv();
   if (adv) { adv.y = parseInt(document.getElementById("adv-y").value) || 0; save(); }
+});
+document.getElementById("adv-env").addEventListener("change", () => {
+  const adv = getAdv();
+  if (adv) { adv.environment = document.getElementById("adv-env").value || undefined; save(); }
 });
 
 // Auto-save encounter desc/reward on change

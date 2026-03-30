@@ -102,65 +102,11 @@
 <script src="constants.js"></script>
 <script src="shared.js"></script>
 <script>
-const MAP_W = 80;
-const MAP_H = 40;
-
 var adventures = [];
 var playerPos = loadJSON("playerPos", { x: 40, y: 20 });
 
 function loadAdventures() {
   adventures = loadJSON("adventures", []);
-}
-
-// Generate a rough circular island shape using seeded noise
-function generateIsland() {
-  const grid = [];
-  for (let y = 0; y < MAP_H; y++) {
-    grid[y] = [];
-    for (let x = 0; x < MAP_W; x++) {
-      grid[y][x] = "water";
-    }
-  }
-
-  const cx = MAP_W / 2;
-  const cy = MAP_H / 2;
-  const rx = MAP_W * 0.35;
-  const ry = MAP_H * 0.35;
-
-  // Create jagged island edge using simple pseudo-random bumps
-  const bumps = 12;
-  const bumpAmps = [];
-  // Use a fixed seed so the island is always the same
-  let seed = 42;
-  function seededRand() {
-    seed = (seed * 16807 + 0) % 2147483647;
-    return (seed - 1) / 2147483646;
-  }
-  for (let i = 0; i < bumps; i++) {
-    bumpAmps.push((seededRand() - 0.5) * 0.4);
-  }
-
-  for (let y = 0; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++) {
-      const dx = (x - cx) / rx;
-      const dy = (y - cy) / ry;
-      let dist = Math.sqrt(dx * dx + dy * dy);
-
-      // Add bumps based on angle
-      const angle = Math.atan2(dy, dx);
-      for (let i = 0; i < bumps; i++) {
-        dist += bumpAmps[i] * Math.cos(angle * (i + 1) + i * 1.5) * 0.15;
-      }
-
-      if (dist < 0.85) {
-        grid[y][x] = "land";
-      } else if (dist < 1.0) {
-        grid[y][x] = "shore";
-      }
-    }
-  }
-
-  return grid;
 }
 
 function renderMap() {

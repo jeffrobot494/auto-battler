@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Adventure Generator</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+.container { max-width: 1400px; }
+.sets-panel {
+  width: 240px;
+  flex-shrink: 0;
+}
+.gen-panel {
+  width: 380px;
+  flex-shrink: 0;
+}
+.preview-panel {
+  flex: 1;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+button.action { margin-top: 12px; width: 100%; }
+.set-item {
+  padding: 8px 10px;
+  cursor: pointer;
+  border-bottom: 1px solid #0f3460;
+  font-size: 13px;
+}
+.set-item:hover { background: #1a1a4e; }
+.set-item.selected { background: #0f3460; color: #c4a747; }
+.set-item.active-set { border-left: 3px solid #c4a747; }
+.set-item .set-name { font-weight: bold; }
+.set-item .set-info { font-size: 11px; color: #888; margin-top: 2px; }
+.set-item .set-controls {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+.set-item .set-controls button {
+  font-family: 'Courier New', monospace;
+  padding: 2px 8px;
+  font-size: 11px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.btn-activate {
+  background: #0f3460;
+  color: #c4a747;
+  border: 1px solid #c4a747;
+}
+.btn-activate:hover { background: #1a1a4e; }
+.btn-delete {
+  background: #8b0000;
+  color: #e0e0e0;
+  border: none;
+}
+.btn-delete:hover { background: #a00; }
+.field-row {
+  display: flex;
+  gap: 10px;
+}
+.field-row .field { flex: 1; }
+.env-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.env-checks label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: #e0e0e0;
+  cursor: pointer;
+}
+.env-checks label input { width: auto; }
+.adv-card {
+  background: #111;
+  border: 1px solid #0f3460;
+  border-radius: 4px;
+  padding: 10px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+.adv-card:hover { border-color: #c4a747; }
+.adv-card.expanded { border-color: #c4a747; }
+.adv-card .adv-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.adv-card .adv-name { color: #c4a747; font-weight: bold; font-size: 14px; }
+.adv-card .adv-meta { font-size: 11px; color: #888; }
+.adv-card .adv-env { font-size: 11px; color: #5a7a4a; }
+.enc-detail {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #0f3460;
+}
+.enc-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  font-size: 12px;
+  border-bottom: 1px solid #1a1a2e;
+}
+.enc-row:last-child { border-bottom: none; }
+.enc-monsters { color: #e0e0e0; }
+.enc-reward { color: #c4a747; }
+.boss-tag {
+  display: inline-block;
+  background: #8b0000;
+  color: #fff;
+  padding: 1px 5px;
+  border-radius: 2px;
+  font-size: 10px;
+  margin-left: 4px;
+}
+.miniboss-tag {
+  display: inline-block;
+  background: #6a3d00;
+  color: #fff;
+  padding: 1px 5px;
+  border-radius: 2px;
+  font-size: 10px;
+  margin-left: 4px;
+}
+.summary-bar {
+  background: #16213e;
+  border: 1px solid #0f3460;
+  border-radius: 4px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #888;
+}
+.summary-bar .val { color: #c4a747; }
+</style>
+</head>
+<body>
+
+<h1>-- Adventure Generator --</h1>
+<div class="msg" id="msg"></div>
+
+<div class="container">
+  <div class="panel sets-panel">
+    <h2>Saved Sets</h2>
+    <div id="sets-list"></div>
+  </div>
+
+  <div class="panel gen-panel">
+    <h2>Generator Controls</h2>
+    <div class="field">
+      <label>SIZE PRESET</label>
+      <select id="size-preset">
+        <option value="small">Small (3-4)</option>
+        <option value="medium" selected>Medium (5-7)</option>
+        <option value="large">Large (10-12)</option>
+        <option value="huge">Huge (20-25)</option>
+        <option value="custom">Custom</option>
+      </select>
+    </div>
+    <div class="field-row" id="custom-size-row" style="display:none;">
+      <div class="field">
+        <label>MIN</label>
+        <input type="number" id="size-min" min="1" max="50" value="5">
+      </div>
+      <div class="field">
+        <label>MAX</label>
+        <input type="number" id="size-max" min="1" max="50" value="7">
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label>DIFFICULTY START</label>
+        <select id="diff-start">
+          <option value="trivial">Trivial</option>
+          <option value="easy" selected>Easy</option>
+          <option value="medium">Medium</option>
+          <option value="hard">Hard</option>
+          <option value="brutal">Brutal</option>
+          <option value="impossible">Impossible</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>DIFFICULTY END</label>
+        <select id="diff-end">
+          <option value="trivial">Trivial</option>
+          <option value="easy">Easy</option>
+          <option value="medium">Medium</option>
+          <option value="hard" selected>Hard</option>
+          <option value="brutal">Brutal</option>
+          <option value="impossible">Impossible</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>CURVE SHAPE</label>
+      <select id="curve-shape">
+        <option value="linear" selected>Linear</option>
+        <option value="exponential">Exponential</option>
+        <option value="frontloaded">Frontloaded</option>
+        <option value="flat">Flat</option>
+      </select>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label>TOTAL GOLD REWARD</label>
+        <input type="number" id="reward-total" min="0" value="300">
+      </div>
+      <div class="field">
+        <label>DISTRIBUTION</label>
+        <select id="reward-dist">
+          <option value="even">Even</option>
+          <option value="scaling" selected>Scaling</option>
+          <option value="concentrated">Concentrated</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>ENVIRONMENTS</label>
+      <div class="env-checks">
+        <label>
+          <input type="checkbox" id="env-any" checked>
+          Any (random)
+        </label>
+      </div>
+      <div id="env-check-list" class="env-checks" style="display:none;"></div>
+    </div>
+
+    <div class="field">
+      <label>SET NAME (optional)</label>
+      <input type="text" id="set-name" placeholder="Auto-generated if blank...">
+    </div>
+
+    <button class="action" id="generate-btn">Generate Set</button>
+  </div>
+
+  <div class="panel preview-panel">
+    <h2>Preview</h2>
+    <div class="empty-pane" id="preview-empty">Configure parameters and generate a set.</div>
+    <div id="preview-display" style="display:none">
+      <div id="preview-summary" class="summary-bar"></div>
+      <div id="preview-list"></div>
+      <button class="action" id="regenerate-btn" style="margin-bottom:8px;">Regenerate</button>
+      <button class="action" id="activate-btn">Activate Set</button>
+    </div>
+  </div>
+</div>
+
+<script src="nav.js"></script>
+<script src="constants.js"></script>
+<script src="shared.js"></script>
+<script>
+// ========== Data Loading ==========
+function loadMonsters() {
+  try {
+    var saved = localStorage.getItem("monsters");
+    if (saved) return JSON.parse(saved);
+  } catch(e) {}
+  return {};
+}
+
+function loadAdventureSets() {
+  return loadJSON("adventureSets", []);
+}
+
+function saveAdventureSets(sets) {
+  saveJSON("adventureSets", sets);
+}
+
+function getActiveSetId() {
+  return localStorage.getItem("activeSetId") || null;
+}
+
+function setActiveSetId(id) {
+  if (id) localStorage.setItem("activeSetId", id);
+  else localStorage.removeItem("activeSetId");
+}
+
+function genId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+// ========== Difficulty Presets ==========
+var DIFF_PRESETS = {
+  trivial:    { min: 1, max: 3, encMin: 1, encMax: 2 },
+  easy:       { min: 4, max: 8, encMin: 1, encMax: 2 },
+  medium:     { min: 9, max: 20, encMin: 2, encMax: 3 },
+  hard:       { min: 21, max: 50, encMin: 3, encMax: 5 },
+  brutal:     { min: 51, max: 100, encMin: 6, encMax: 9 },
+  impossible: { min: 101, max: 250, encMin: 10, encMax: 20 }
+};
+
+var SIZE_PRESETS = {
+  small: { min: 3, max: 4 },
+  medium: { min: 5, max: 7 },
+  large: { min: 10, max: 12 },
+  huge: { min: 20, max: 25 }
+};
+
+// ========== Name Generation ==========
+var ADJ_POOLS = {
+  cave: ["Dark", "Echoing", "Forgotten", "Grim", "Shadowed", "Deep", "Twisted"],
+  forest: ["Ancient", "Whispering", "Cursed", "Tangled", "Misty", "Wild", "Haunted"],
+  swamp: ["Rotting", "Murky", "Fetid", "Sunken", "Dreaded", "Foul", "Stagnant"],
+  ruins: ["Crumbling", "Forsaken", "Haunted", "Lost", "Shattered", "Silent", "Fallen"],
+  shore: ["Windswept", "Jagged", "Stormy", "Bleak", "Salt-Swept", "Rocky", "Tidal"]
+};
+
+var NOUN_POOLS = {
+  cave: ["Shadows", "Depths", "Echoes", "Darkness", "Stone", "the Abyss", "Bones"],
+  forest: ["Thorns", "Whispers", "the Wild", "Decay", "the Lost", "Fangs", "Roots"],
+  swamp: ["the Drowned", "Mire", "Despair", "the Dead", "Corruption", "Fog", "Filth"],
+  ruins: ["the Fallen", "Ages", "Dust", "Ruin", "the Forgotten", "Ghosts", "Time"],
+  shore: ["the Tide", "Storm", "Salt", "the Deep", "Wreckage", "Coral", "Driftwood"]
+};
+
+var NAME_TEMPLATES = [
+  function(adj, env, noun) { return "The " + adj + " " + env; },
+  function(adj, env, noun) { return env + " of " + noun; },
+  function(adj, env, noun) { return "Depths of the " + adj + " " + env; },
+  function(adj, env, noun) { return "The " + adj + " " + noun; },
+  function(adj, env, noun) { return env + " of " + adj + " " + noun; }
+];
+
+function pickRandom(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function randRange(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function generateAdvName(envKey) {
+  var envName = ENVIRONMENTS[envKey] ? ENVIRONMENTS[envKey].name : "Wilds";
+  var adjs = ADJ_POOLS[envKey] || ADJ_POOLS.forest;
+  var nouns = NOUN_POOLS[envKey] || NOUN_POOLS.forest;
+  var template = pickRandom(NAME_TEMPLATES);
+  return template(pickRandom(adjs), envName, pickRandom(nouns));
+}
+
+// ========== Difficulty Curve ==========
+function getDifficultyValue(presetName) {
+  var p = DIFF_PRESETS[presetName];
+  return randRange(p.min, p.max);
+}
+
+function calcDifficultyCurve(index, total, startPreset, endPreset, curveShape) {
+  var start = DIFF_PRESETS[startPreset].min;
+  var end = DIFF_PRESETS[endPreset].max;
+  if (total <= 1) return (start + end) / 2;
+  var t = index / (total - 1);
+  switch (curveShape) {
+    case "exponential": return start + (end - start) * t * t;
+    case "frontloaded": return start + (end - start) * Math.sqrt(t);
+    case "flat": return (start + end) / 2;
+    default: return start + (end - start) * t; // linear
+  }
+}
+
+// ========== Encounter Count from Difficulty ==========
+function getEncounterCount(difficulty) {
+  if (difficulty <= 8) return randRange(1, 2);
+  if (difficulty <= 20) return randRange(2, 3);
+  if (difficulty <= 50) return randRange(3, 5);
+  if (difficulty <= 100) return randRange(6, 9);
+  return randRange(10, 20);
+}
+
+// ========== Encounter Difficulty Distribution ==========
+function distributeEncounterDifficulty(adventureDifficulty, encCount) {
+  var weights = [];
+  var sum = 0;
+  for (var i = 0; i < encCount; i++) {
+    var base = i + 1;
+    var jitter = (i === encCount - 1) ? Math.random() * 0.3 * base : (Math.random() * 0.6 - 0.3) * base;
+    var w = Math.max(0.1, base + jitter);
+    weights.push(w);
+    sum += w;
+  }
+  // Ensure last is highest
+  var maxW = Math.max.apply(null, weights);
+  if (weights[encCount - 1] < maxW) {
+    weights[encCount - 1] = maxW + 0.1;
+    sum = weights.reduce(function(a, b) { return a + b; }, 0);
+  }
+  return weights.map(function(w) { return adventureDifficulty * (w / sum); });
+}
+
+// ========== Reward Distribution ==========
+function distributeRewards(totalReward, adventures, distribution) {
+  var N = adventures.length;
+  if (N === 0) return;
+  var advRewards = [];
+
+  if (distribution === "even") {
+    var each = Math.floor(totalReward / N);
+    for (var i = 0; i < N; i++) advRewards.push(each);
+  } else if (distribution === "scaling") {
+    var totalEnc = adventures.reduce(function(s, a) { return s + a.encounters.length; }, 0);
+    for (var i = 0; i < N; i++) {
+      advRewards.push(Math.floor(totalReward * (adventures[i].encounters.length / totalEnc)));
+    }
+  } else { // concentrated
+    for (var i = 0; i < N; i++) {
+      if (i === N - 1) advRewards.push(Math.floor(totalReward * 0.5));
+      else if (i === N - 2 && N > 1) advRewards.push(Math.floor(totalReward * 0.25));
+      else advRewards.push(Math.floor(totalReward * 0.25 / Math.max(1, N - 2)));
+    }
+  }
+
+  // Distribute within each adventure: last encounter gets ~50%
+  for (var i = 0; i < N; i++) {
+    var adv = adventures[i];
+    var advR = advRewards[i];
+    // Apply boss multiplier
+    if (adv._hasBoss) advR = Math.floor(advR * 1.5);
+    var encCount = adv.encounters.length;
+    if (encCount === 1) {
+      adv.encounters[0].reward = advR;
+    } else {
+      var lastShare = Math.floor(advR * 0.5);
+      var restShare = advR - lastShare;
+      for (var j = 0; j < encCount; j++) {
+        if (j === encCount - 1) {
+          adv.encounters[j].reward = lastShare;
+        } else {
+          adv.encounters[j].reward = Math.floor(restShare / (encCount - 1));
+        }
+        // Mini-boss encounter reward x2
+        if (adv.encounters[j]._hasMiniBoss) {
+          adv.encounters[j].reward = adv.encounters[j].reward * 2;
+        }
+      }
+    }
+  }
+}
+
+// ========== Monster Selection ==========
+function selectMonstersForEncounter(targetDifficulty, envKey, allMonsters, generatedMonsters, isBoss, isMiniBoss) {
+  // Get monsters for this environment
+  var envPool = [];
+  Object.keys(allMonsters).forEach(function(key) {
+    var m = allMonsters[key];
+    if (m.generated) return; // Skip previously generated variants
+    if (m.environments && m.environments.indexOf(envKey) >= 0) {
+      envPool.push(key);
+    }
+  });
+
+  if (envPool.length === 0) {
+    // Fallback: use all monsters
+    envPool = Object.keys(allMonsters).filter(function(k) { return !allMonsters[k].generated; });
+  }
+  if (envPool.length === 0) return [];
+
+  // Sort pool by strength so we can filter by difficulty budget
+  var poolWithStrength = envPool.map(function(k) {
+    return { key: k, strength: calcMonsterStrength(allMonsters[k]) };
+  }).sort(function(a, b) { return a.strength - b.strength; });
+
+  // Filter to monsters that individually fit within the encounter's difficulty budget
+  // (allow up to targetDifficulty * 1.3 for the lead, so there's room for one strong monster)
+  var fittingPool = poolWithStrength.filter(function(m) {
+    return m.strength <= targetDifficulty * 1.3;
+  });
+
+  // If nothing fits (target is extremely low), take the weakest available monster
+  if (fittingPool.length === 0) {
+    fittingPool = [poolWithStrength[0]];
+  }
+
+  // Pick lead monster from the filtered pool
+  var leadEntry = pickRandom(fittingPool);
+  var leadKey = leadEntry.key;
+  var leadMonster = allMonsters[leadKey];
+
+  // Get eligible companions based on relationships — also filtered by strength
+  var eligible = [leadKey];
+  if (leadMonster.relationships) {
+    Object.keys(leadMonster.relationships).forEach(function(rk) {
+      if (leadMonster.relationships[rk] > 0 && allMonsters[rk] && eligible.indexOf(rk) < 0) {
+        if (envPool.indexOf(rk) >= 0) {
+          eligible.push(rk);
+        }
+      }
+    });
+  }
+
+  var monsters = [];
+  var currentStrength = 0;
+  var attempts = 0;
+  var maxAttempts = 50;
+
+  // Handle boss/miniboss promotion — only if the base monster fits the budget
+  var bossKey = null;
+  if (isBoss) {
+    bossKey = createBossVariant(leadKey, allMonsters, generatedMonsters, "boss");
+    var bossStrength = calcMonsterStrength(allMonsters[bossKey]);
+    // Only add the boss if it doesn't wildly overshoot the target
+    if (bossStrength <= targetDifficulty * 2) {
+      monsters.push({ key: bossKey, qty: 1, weapon: assignWeapon(allMonsters[bossKey]) });
+      currentStrength += bossStrength;
+    } else {
+      // Downgrade: use base monster instead
+      delete allMonsters[bossKey];
+      delete generatedMonsters[bossKey];
+      bossKey = null;
+    }
+  }
+
+  var miniBossKey = null;
+  if (isMiniBoss && !isBoss) {
+    miniBossKey = createBossVariant(leadKey, allMonsters, generatedMonsters, "miniboss");
+    var mbStrength = calcMonsterStrength(allMonsters[miniBossKey]);
+    if (mbStrength <= targetDifficulty * 2) {
+      monsters.push({ key: miniBossKey, qty: 1, weapon: assignWeapon(allMonsters[miniBossKey]) });
+      currentStrength += mbStrength;
+    } else {
+      delete allMonsters[miniBossKey];
+      delete generatedMonsters[miniBossKey];
+      miniBossKey = null;
+    }
+  }
+
+  // Fill remaining with regular monsters, preferring weaker ones when budget is tight
+  while (currentStrength < targetDifficulty * 0.8 && attempts < maxAttempts) {
+    attempts++;
+    // Filter eligible to those that still fit the remaining budget
+    var remaining = targetDifficulty * 1.2 - currentStrength;
+    var fittingEligible = eligible.filter(function(k) {
+      return calcMonsterStrength(allMonsters[k]) <= remaining;
+    });
+    if (fittingEligible.length === 0) break;
+
+    var chosenKey = weightedPick(fittingEligible, leadMonster.relationships || {}, leadKey);
+    var chosenStrength = calcMonsterStrength(allMonsters[chosenKey]);
+
+    var existing = monsters.find(function(m) { return m.key === chosenKey; });
+    if (existing) {
+      existing.qty++;
+    } else {
+      monsters.push({ key: chosenKey, qty: 1, weapon: assignWeapon(allMonsters[chosenKey]) });
+    }
+    currentStrength += chosenStrength;
+  }
+
+  // Ensure at least one monster
+  if (monsters.length === 0) {
+    monsters.push({ key: leadKey, qty: 1, weapon: assignWeapon(allMonsters[leadKey]) });
+  }
+
+  return monsters;
+}
+
+function weightedPick(eligible, relationships, leadKey) {
+  var weights = eligible.map(function(k) {
+    if (k === leadKey) return relationships[k] || 0.5;
+    return relationships[k] || 0.1;
+  });
+  var total = weights.reduce(function(a, b) { return a + b; }, 0);
+  var r = Math.random() * total;
+  var sum = 0;
+  for (var i = 0; i < eligible.length; i++) {
+    sum += weights[i];
+    if (r <= sum) return eligible[i];
+  }
+  return eligible[eligible.length - 1];
+}
+
+function assignWeapon(monster) {
+  if (monster.usesWeapon && monster.weapons) {
+    var weps = Object.keys(monster.weapons);
+    if (weps.length > 0) return pickRandom(weps);
+  }
+  return undefined;
+}
+
+function createBossVariant(baseKey, allMonsters, generatedMonsters, type) {
+  var base = allMonsters[baseKey];
+  var suffix = type === "boss" ? "__boss" : "__miniboss";
+  var variantKey = baseKey + suffix;
+
+  // Parse and multiply HP dice
+  var hpMatch = base.hp.match(/(\d+)d(\d+)/);
+  var hpMult = type === "boss" ? 4 : 2;
+  var dmgMult = 1.5;
+  var newHp = hpMatch ? (parseInt(hpMatch[1]) * hpMult) + "d" + hpMatch[2] : base.hp;
+
+  // Multiply damage
+  var newDmg = base.dmg;
+  var newWeapons = null;
+  if (base.usesWeapon && base.weapons) {
+    newWeapons = {};
+    Object.keys(base.weapons).forEach(function(w) {
+      var dm = base.weapons[w].match(/(\d+)d(\d+)/);
+      if (dm) {
+        var newCount = Math.max(1, Math.round(parseInt(dm[1]) * dmgMult));
+        newWeapons[w] = newCount + "d" + dm[2];
+      } else {
+        newWeapons[w] = base.weapons[w];
+      }
+    });
+  } else {
+    var dm = base.dmg.match(/(\d+)d(\d+)/);
+    if (dm) {
+      var newCount = Math.max(1, Math.round(parseInt(dm[1]) * dmgMult));
+      newDmg = newCount + "d" + dm[2];
+    }
+  }
+
+  var labelSuffix = type === "boss" ? " Boss" : " Mini-Boss";
+  var variant = {
+    name: base.name + labelSuffix,
+    hp: newHp,
+    dmg: base.usesWeapon ? "by weapon" : newDmg,
+    ac: base.ac,
+    atk: base.atk,
+    poison: base.poison,
+    xp: Math.floor(base.xp * hpMult),
+    usesWeapon: base.usesWeapon,
+    weapons: newWeapons,
+    ascii: base.ascii,
+    environments: base.environments,
+    relationships: base.relationships,
+    generated: true
+  };
+
+  allMonsters[variantKey] = variant;
+  generatedMonsters[variantKey] = variant;
+  return variantKey;
+}
+
+// ========== Map Placement ==========
+function placeAdventuresOnMap(adventures) {
+  var grid = generateIsland();
+  // Collect land tiles, sort by distance from center
+  var landTiles = [];
+  var cx = MAP_W / 2;
+  var cy = MAP_H / 2;
+  for (var y = 0; y < MAP_H; y++) {
+    for (var x = 0; x < MAP_W; x++) {
+      if (grid[y][x] === "land" || grid[y][x] === "shore") {
+        var dist = Math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
+        landTiles.push({ x: x, y: y, dist: dist });
+      }
+    }
+  }
+  landTiles.sort(function(a, b) { return a.dist - b.dist; });
+
+  // Adventures sorted by difficulty (easiest first = near center)
+  var sorted = adventures.slice().sort(function(a, b) { return (a.difficulty || 0) - (b.difficulty || 0); });
+
+  var placed = [];
+  var minSpacing = 6;
+
+  sorted.forEach(function(adv, idx) {
+    // Target distance: proportional to difficulty rank
+    var t = sorted.length <= 1 ? 0 : idx / (sorted.length - 1);
+    var maxDist = landTiles[landTiles.length - 1].dist;
+    var targetDist = t * maxDist;
+    var distTolerance = maxDist * 0.15;
+
+    // Collect all tiles within a distance band around the target distance
+    var bandCandidates = [];
+    for (var i = 0; i < landTiles.length; i++) {
+      if (Math.abs(landTiles[i].dist - targetDist) <= distTolerance) {
+        bandCandidates.push(landTiles[i]);
+      }
+    }
+    // Expand band if too few candidates
+    if (bandCandidates.length < 10) {
+      distTolerance = maxDist * 0.3;
+      bandCandidates = [];
+      for (var i = 0; i < landTiles.length; i++) {
+        if (Math.abs(landTiles[i].dist - targetDist) <= distTolerance) {
+          bandCandidates.push(landTiles[i]);
+        }
+      }
+    }
+
+    // Shuffle the band so we pick randomly, not left-to-right
+    for (var i = bandCandidates.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = bandCandidates[i];
+      bandCandidates[i] = bandCandidates[j];
+      bandCandidates[j] = tmp;
+    }
+
+    // Find first candidate that respects minimum spacing
+    var bestTile = null;
+    for (var i = 0; i < bandCandidates.length; i++) {
+      var tile = bandCandidates[i];
+      var tooClose = false;
+      for (var p = 0; p < placed.length; p++) {
+        var dx = tile.x - placed[p].x;
+        var dy = tile.y - placed[p].y;
+        if (Math.sqrt(dx * dx + dy * dy) < minSpacing) { tooClose = true; break; }
+      }
+      if (!tooClose) { bestTile = tile; break; }
+    }
+
+    if (!bestTile) bestTile = bandCandidates[0] || { x: cx, y: cy };
+    adv.x = bestTile.x;
+    adv.y = bestTile.y;
+    placed.push(bestTile);
+  });
+}
+
+// ========== Main Generation ==========
+var currentGeneratedSet = null;
+
+function generateSet() {
+  var allMonsters = loadMonsters();
+  var generatedMonsters = {};
+
+  // Read params
+  var sizePreset = document.getElementById("size-preset").value;
+  var sizeMin, sizeMax;
+  if (sizePreset === "custom") {
+    sizeMin = parseInt(document.getElementById("size-min").value) || 5;
+    sizeMax = parseInt(document.getElementById("size-max").value) || 7;
+  } else {
+    sizeMin = SIZE_PRESETS[sizePreset].min;
+    sizeMax = SIZE_PRESETS[sizePreset].max;
+  }
+
+  var diffStart = document.getElementById("diff-start").value;
+  var diffEnd = document.getElementById("diff-end").value;
+  var curveShape = document.getElementById("curve-shape").value;
+  var rewardTotal = parseInt(document.getElementById("reward-total").value) || 300;
+  var rewardDist = document.getElementById("reward-dist").value;
+
+  var useAnyEnv = document.getElementById("env-any").checked;
+  var selectedEnvs = null;
+  if (!useAnyEnv) {
+    selectedEnvs = [];
+    var checks = document.querySelectorAll("#env-check-list input[type=checkbox]");
+    checks.forEach(function(cb) {
+      if (cb.checked) selectedEnvs.push(cb.value);
+    });
+    if (selectedEnvs.length === 0) selectedEnvs = null; // fallback to any
+  }
+
+  var advCount = randRange(sizeMin, sizeMax);
+
+  // Get available environments (those with 2+ monsters)
+  var envKeys = selectedEnvs || Object.keys(ENVIRONMENTS);
+  var validEnvs = envKeys.filter(function(ek) {
+    var count = 0;
+    Object.keys(allMonsters).forEach(function(mk) {
+      if (!allMonsters[mk].generated && allMonsters[mk].environments && allMonsters[mk].environments.indexOf(ek) >= 0) count++;
+    });
+    return count >= 1;
+  });
+  if (validEnvs.length === 0) validEnvs = Object.keys(ENVIRONMENTS);
+
+  // Generate adventures
+  var adventures = [];
+  for (var i = 0; i < advCount; i++) {
+    var difficulty = calcDifficultyCurve(i, advCount, diffStart, diffEnd, curveShape);
+    var encCount = getEncounterCount(difficulty);
+    var envKey = pickRandom(validEnvs);
+    var env = ENVIRONMENTS[envKey];
+
+    // Boss/Mini-Boss rolls
+    var hasBoss = Math.random() < BOSS_CHANCE;
+    var hasMiniBoss = Math.random() < MINIBOSS_CHANCE;
+
+    // Distribute difficulty across encounters
+    var encDiffs = distributeEncounterDifficulty(difficulty, encCount);
+
+    var encounters = [];
+    var miniBossIdx = hasMiniBoss ? Math.floor(encCount / 2) : -1;
+
+    for (var j = 0; j < encCount; j++) {
+      var isBossEnc = hasBoss && j === encCount - 1;
+      var isMiniBossEnc = hasMiniBoss && j === miniBossIdx && !isBossEnc;
+
+      var encMonsters = selectMonstersForEncounter(
+        encDiffs[j], envKey, allMonsters, generatedMonsters, isBossEnc, isMiniBossEnc
+      );
+
+      var encDesc = env && env.encounterDescriptions
+        ? pickRandom(env.encounterDescriptions)
+        : "Something approaches...";
+
+      encounters.push({
+        description: encDesc,
+        monsters: encMonsters,
+        reward: 0,
+        _hasMiniBoss: isMiniBossEnc,
+        _hasBoss: isBossEnc
+      });
+    }
+
+    var advDesc = env && env.descriptions ? pickRandom(env.descriptions) : "";
+    var advName = generateAdvName(envKey);
+
+    adventures.push({
+      id: genId(),
+      name: advName,
+      description: advDesc,
+      x: 0,
+      y: 0,
+      encounters: encounters,
+      environment: envKey,
+      difficulty: difficulty,
+      _hasBoss: hasBoss
+    });
+  }
+
+  // Distribute rewards
+  distributeRewards(rewardTotal, adventures, rewardDist);
+
+  // Place on map
+  placeAdventuresOnMap(adventures);
+
+  // Clean up internal fields from adventure objects (keep encounters clean)
+  adventures.forEach(function(adv) {
+    adv.encounters.forEach(function(enc) {
+      delete enc._hasMiniBoss;
+      delete enc._hasBoss;
+    });
+  });
+
+  var setName = document.getElementById("set-name").value.trim();
+  if (!setName) {
+    var mainEnv = adventures.length > 0 ? (adventures[0].environment || "unknown") : "unknown";
+    var envName = ENVIRONMENTS[mainEnv] ? ENVIRONMENTS[mainEnv].name : "Adventure";
+    setName = envName + " Campaign (" + advCount + " adventures)";
+  }
+
+  currentGeneratedSet = {
+    id: genId(),
+    name: setName,
+    createdAt: Date.now(),
+    isManual: false,
+    params: {
+      sizeMin: sizeMin,
+      sizeMax: sizeMax,
+      difficultyStart: diffStart,
+      difficultyEnd: diffEnd,
+      curveShape: curveShape,
+      rewardTotal: rewardTotal,
+      rewardDistribution: rewardDist,
+      environments: selectedEnvs
+    },
+    adventures: adventures.map(function(a) {
+      var clean = { id: a.id, name: a.name, description: a.description, x: a.x, y: a.y, environment: a.environment, encounters: a.encounters };
+      clean.difficulty = a.difficulty;
+      return clean;
+    }),
+    generatedMonsters: generatedMonsters
+  };
+
+  renderPreview();
+}
+
+// ========== Activation ==========
+function autoSaveManualAdventures() {
+  var sets = loadAdventureSets();
+  var hasManual = sets.some(function(s) { return s.isManual; });
+  if (!hasManual) {
+    var currentAdvs = loadJSON("adventures", []);
+    if (currentAdvs.length > 0) {
+      sets.unshift({
+        id: genId(),
+        name: "Manual Adventures",
+        createdAt: Date.now(),
+        isManual: true,
+        params: {},
+        adventures: currentAdvs,
+        generatedMonsters: {}
+      });
+      saveAdventureSets(sets);
+    }
+  }
+}
+
+function activateSet(setId) {
+  var sets = loadAdventureSets();
+  var set = sets.find(function(s) { return s.id === setId; });
+  if (!set) return;
+
+  autoSaveManualAdventures();
+
+  // Clean old generated monsters
+  var monsters = loadMonsters();
+  Object.keys(monsters).forEach(function(k) {
+    if (monsters[k].generated) delete monsters[k];
+  });
+
+  // Merge new generated monsters
+  if (set.generatedMonsters) {
+    Object.keys(set.generatedMonsters).forEach(function(k) {
+      monsters[k] = set.generatedMonsters[k];
+    });
+  }
+  localStorage.setItem("monsters", JSON.stringify(monsters));
+
+  // Write adventures
+  saveJSON("adventures", set.adventures);
+  setActiveSetId(setId);
+
+  showMsg("Activated: " + set.name, "success");
+  renderSetsList();
+}
+
+function deleteSet(setId) {
+  var sets = loadAdventureSets();
+  sets = sets.filter(function(s) { return s.id !== setId; });
+  saveAdventureSets(sets);
+  if (getActiveSetId() === setId) {
+    setActiveSetId(null);
+  }
+  renderSetsList();
+}
+
+// ========== Rendering ==========
+function renderSetsList() {
+  var sets = loadAdventureSets();
+  var activeId = getActiveSetId();
+  var container = document.getElementById("sets-list");
+  container.innerHTML = "";
+
+  if (sets.length === 0) {
+    container.innerHTML = '<div style="color:#555;padding:20px;text-align:center;font-size:13px;">No saved sets yet.</div>';
+    return;
+  }
+
+  sets.forEach(function(set) {
+    var div = document.createElement("div");
+    div.className = "set-item" + (set.id === activeId ? " active-set" : "");
+
+    var nameDiv = document.createElement("div");
+    nameDiv.className = "set-name";
+    nameDiv.textContent = set.name + (set.id === activeId ? " [ACTIVE]" : "");
+
+    var infoDiv = document.createElement("div");
+    infoDiv.className = "set-info";
+    infoDiv.textContent = set.adventures.length + " adventures";
+
+    div.appendChild(nameDiv);
+    div.appendChild(infoDiv);
+
+    var controls = document.createElement("div");
+    controls.className = "set-controls";
+
+    if (set.id !== activeId) {
+      var actBtn = document.createElement("button");
+      actBtn.className = "btn-activate";
+      actBtn.textContent = "Activate";
+      actBtn.onclick = function(e) { e.stopPropagation(); activateSet(set.id); };
+      controls.appendChild(actBtn);
+    }
+
+    if (!set.isManual) {
+      var delBtn = document.createElement("button");
+      delBtn.className = "btn-delete";
+      delBtn.textContent = "Delete";
+      delBtn.onclick = function(e) {
+        e.stopPropagation();
+        if (confirm("Delete set \"" + set.name + "\"?")) deleteSet(set.id);
+      };
+      controls.appendChild(delBtn);
+    }
+
+    div.appendChild(controls);
+    container.appendChild(div);
+  });
+}
+
+function renderPreview() {
+  if (!currentGeneratedSet) {
+    document.getElementById("preview-empty").style.display = "block";
+    document.getElementById("preview-display").style.display = "none";
+    return;
+  }
+  document.getElementById("preview-empty").style.display = "none";
+  document.getElementById("preview-display").style.display = "block";
+
+  var set = currentGeneratedSet;
+  var totalReward = 0;
+  var totalEnc = 0;
+  set.adventures.forEach(function(a) {
+    totalEnc += a.encounters.length;
+    a.encounters.forEach(function(e) { totalReward += e.reward; });
+  });
+
+  document.getElementById("preview-summary").innerHTML =
+    '<span>Adventures: <span class="val">' + set.adventures.length + '</span></span>' +
+    '<span>Encounters: <span class="val">' + totalEnc + '</span></span>' +
+    '<span>Total Gold: <span class="val">' + totalReward + '</span></span>';
+
+  var allMonsters = loadMonsters();
+  // Include generated monsters for display
+  if (set.generatedMonsters) {
+    Object.keys(set.generatedMonsters).forEach(function(k) {
+      allMonsters[k] = set.generatedMonsters[k];
+    });
+  }
+
+  var listHtml = "";
+  set.adventures.forEach(function(adv, advIdx) {
+    var envName = adv.environment && ENVIRONMENTS[adv.environment] ? ENVIRONMENTS[adv.environment].name : "???";
+    var diffStr = adv.difficulty ? Math.round(adv.difficulty) : "?";
+    var advReward = adv.encounters.reduce(function(s, e) { return s + e.reward; }, 0);
+
+    listHtml += '<div class="adv-card" onclick="toggleAdv(' + advIdx + ')" id="adv-card-' + advIdx + '">';
+    listHtml += '<div class="adv-header">';
+    listHtml += '<div>';
+    listHtml += '<div class="adv-name">' + adv.name + '</div>';
+    listHtml += '<div class="adv-env">' + envName + '</div>';
+    listHtml += '</div>';
+    listHtml += '<div style="text-align:right;">';
+    listHtml += '<div class="adv-meta">Diff: ' + diffStr + ' | Enc: ' + adv.encounters.length + ' | ' + advReward + 'g</div>';
+    listHtml += '<div class="adv-meta">Map: (' + adv.x + ', ' + adv.y + ')</div>';
+    listHtml += '</div>';
+    listHtml += '</div>';
+
+    listHtml += '<div class="enc-detail" id="adv-detail-' + advIdx + '" style="display:none;">';
+    adv.encounters.forEach(function(enc, encIdx) {
+      var monsterNames = enc.monsters.map(function(m) {
+        var mon = allMonsters[m.key];
+        var name = mon ? mon.name : m.key;
+        var tag = "";
+        if (m.key.indexOf("__boss") >= 0) tag = '<span class="boss-tag">BOSS</span>';
+        else if (m.key.indexOf("__miniboss") >= 0) tag = '<span class="miniboss-tag">MINI-BOSS</span>';
+        return m.qty + "x " + name + tag + (m.weapon ? " (" + m.weapon + ")" : "");
+      }).join(", ");
+
+      listHtml += '<div class="enc-row">';
+      listHtml += '<span class="enc-monsters">' + (encIdx + 1) + '. ' + monsterNames + '</span>';
+      listHtml += '<span class="enc-reward">' + enc.reward + 'g</span>';
+      listHtml += '</div>';
+    });
+    listHtml += '</div>';
+    listHtml += '</div>';
+  });
+
+  document.getElementById("preview-list").innerHTML = listHtml;
+}
+
+function toggleAdv(idx) {
+  var detail = document.getElementById("adv-detail-" + idx);
+  var card = document.getElementById("adv-card-" + idx);
+  if (detail.style.display === "none") {
+    detail.style.display = "block";
+    card.classList.add("expanded");
+  } else {
+    detail.style.display = "none";
+    card.classList.remove("expanded");
+  }
+}
+
+// ========== Environment Checkboxes ==========
+function buildEnvCheckboxes() {
+  var list = document.getElementById("env-check-list");
+  list.innerHTML = "";
+  Object.keys(ENVIRONMENTS).forEach(function(key) {
+    var label = document.createElement("label");
+    var cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.value = key;
+    cb.checked = true;
+    label.appendChild(cb);
+    label.appendChild(document.createTextNode(" " + ENVIRONMENTS[key].name));
+    list.appendChild(label);
+  });
+}
+
+document.getElementById("env-any").addEventListener("change", function() {
+  var checked = document.getElementById("env-any").checked;
+  document.getElementById("env-check-list").style.display = checked ? "none" : "flex";
+});
+
+document.getElementById("size-preset").addEventListener("change", function() {
+  var val = document.getElementById("size-preset").value;
+  document.getElementById("custom-size-row").style.display = val === "custom" ? "flex" : "none";
+});
+
+// ========== Event Listeners ==========
+document.getElementById("generate-btn").addEventListener("click", function() {
+  generateSet();
+  // Save to sets list
+  if (currentGeneratedSet) {
+    var sets = loadAdventureSets();
+    sets.push(currentGeneratedSet);
+    saveAdventureSets(sets);
+    renderSetsList();
+    showMsg("Set generated: " + currentGeneratedSet.name, "success");
+  }
+});
+
+document.getElementById("regenerate-btn").addEventListener("click", function() {
+  // Remove the current set from saved sets if it exists
+  if (currentGeneratedSet) {
+    var sets = loadAdventureSets();
+    sets = sets.filter(function(s) { return s.id !== currentGeneratedSet.id; });
+    saveAdventureSets(sets);
+  }
+  generateSet();
+  // Save new version
+  if (currentGeneratedSet) {
+    var sets = loadAdventureSets();
+    sets.push(currentGeneratedSet);
+    saveAdventureSets(sets);
+    renderSetsList();
+    showMsg("Set regenerated: " + currentGeneratedSet.name, "success");
+  }
+});
+
+document.getElementById("activate-btn").addEventListener("click", function() {
+  if (!currentGeneratedSet) return;
+  activateSet(currentGeneratedSet.id);
+});
+
+// ========== Init ==========
+buildEnvCheckboxes();
+renderSetsList();
+</script>
+
+</body>
+</html>

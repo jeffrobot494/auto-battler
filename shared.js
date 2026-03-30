@@ -1,3 +1,55 @@
+// === Map Constants ===
+var MAP_W = 80;
+var MAP_H = 40;
+
+// === Island Generation ===
+function generateIsland() {
+  var grid = [];
+  for (var y = 0; y < MAP_H; y++) {
+    grid[y] = [];
+    for (var x = 0; x < MAP_W; x++) {
+      grid[y][x] = "water";
+    }
+  }
+
+  var cx = MAP_W / 2;
+  var cy = MAP_H / 2;
+  var rx = MAP_W * 0.35;
+  var ry = MAP_H * 0.35;
+
+  var bumps = 12;
+  var bumpAmps = [];
+  var seed = 42;
+  function seededRand() {
+    seed = (seed * 16807 + 0) % 2147483647;
+    return (seed - 1) / 2147483646;
+  }
+  for (var i = 0; i < bumps; i++) {
+    bumpAmps.push((seededRand() - 0.5) * 0.4);
+  }
+
+  for (var y = 0; y < MAP_H; y++) {
+    for (var x = 0; x < MAP_W; x++) {
+      var dx = (x - cx) / rx;
+      var dy = (y - cy) / ry;
+      var dist = Math.sqrt(dx * dx + dy * dy);
+
+      var angle = Math.atan2(dy, dx);
+      for (var i = 0; i < bumps; i++) {
+        dist += bumpAmps[i] * Math.cos(angle * (i + 1) + i * 1.5) * 0.15;
+      }
+
+      if (dist < 0.85) {
+        grid[y][x] = "land";
+      } else if (dist < 1.0) {
+        grid[y][x] = "shore";
+      }
+    }
+  }
+
+  return grid;
+}
+
 // === Shared Utility Functions ===
 
 function loadJSON(key, fallback) {

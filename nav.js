@@ -11,6 +11,8 @@
     { name: "Monster Editor", file: "monster-editor.html" },
     { name: "Item Editor", file: "item-editor.html" },
     { name: "Adventure Editor", file: "adventure-editor.html" },
+    { name: "Environments", file: "environment-editor.html" },
+    { name: "Adventure Gen", file: "adventure-generator.html" },
     { name: "Settings", file: "settings.html" },
   ];
 

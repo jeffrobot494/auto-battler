@@ -97,6 +97,10 @@ button.reset-btn {
     <h2>Economy & Misc</h2>
   </div>
 
+  <div class="panel" id="adventure-panel">
+    <h2>Adventure Generation</h2>
+  </div>
+
   <div class="panel" id="chargen-panel">
     <h2>Character Generation</h2>
   </div>
@@ -140,7 +144,9 @@ var SETTINGS_META = [
   { key: "HIRE_COST_MIN", label: "Min Hire Cost", type: "number", group: "chargen", min: 0 },
   { key: "HIRE_COST_MAX", label: "Max Hire Cost", type: "number", group: "chargen", min: 1 },
   { key: "HIRE_COST_QUALITY_SCALE", label: "Hire Quality Scale", type: "number", group: "chargen", min: 1 },
-  { key: "HIRE_COST_HP_WEIGHT", label: "Hire HP Weight", type: "number", group: "chargen", min: 0 }
+  { key: "HIRE_COST_HP_WEIGHT", label: "Hire HP Weight", type: "number", group: "chargen", min: 0 },
+  { key: "BOSS_CHANCE", label: "Boss Chance", type: "number", group: "adventure", min: 0, max: 1, step: 0.05 },
+  { key: "MINIBOSS_CHANCE", label: "Mini-Boss Chance", type: "number", group: "adventure", min: 0, max: 1, step: 0.05 }
 ];
 
 var SETTING_DESCS = {
@@ -175,7 +181,9 @@ var SETTING_DESCS = {
   HIRE_COST_MAX: "Highest possible hire cost in gold",
   HIRE_COST_QUALITY_SCALE: "Multiplier controlling how fast hire costs ramp up",
   HIRE_COST_HP_WEIGHT: "Weight of HP in hire cost calculation",
-  USE_MAP: "Require traveling to adventure location on the map before starting"
+  USE_MAP: "Require traveling to adventure location on the map before starting",
+  BOSS_CHANCE: "Probability a generated adventure has a boss (0-1)",
+  MINIBOSS_CHANCE: "Probability a generated adventure has a mini-boss (0-1)"
 };
 
 function buildForm() {
@@ -184,7 +192,8 @@ function buildForm() {
     stamina: document.getElementById("stamina-panel"),
     items: document.getElementById("items-panel"),
     economy: document.getElementById("economy-panel"),
-    chargen: document.getElementById("chargen-panel")
+    chargen: document.getElementById("chargen-panel"),
+    adventure: document.getElementById("adventure-panel")
   };
 
   SETTINGS_META.forEach(function(s) {

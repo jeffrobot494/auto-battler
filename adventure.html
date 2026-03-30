@@ -248,11 +248,11 @@
 
 function getDefaultMonsters() {
   return {
-    giant_rat: { name: "Giant Rat", hp: "1d4", dmg: "1d2", ac: 10, atk: 0, poison: false, xp: 5, usesWeapon: false, weapons: null, ascii: "        ,     \n   (\\,/)      \n    oo   '''// \n  ,/_;~,      \n  \"'   \"      " },
-    giant_spider: { name: "Giant Spider", hp: "1d4", dmg: "1d2", ac: 12, atk: 1, poison: true, xp: 10, usesWeapon: false, weapons: null, ascii: " \\  . .  /    \n  \\|o o|/     \n --VVVVV--    \n  /|   |\\     \n / |   | \\    " },
-    giant_frog: { name: "Giant Frog", hp: "1d6", dmg: "1d4", ac: 12, atk: 1, poison: false, xp: 10, usesWeapon: false, weapons: null, ascii: "    @..@       \n   (----)      \n  ( >  < )     \n   ^    ^      \n  \"\"    \"\"     " },
-    goblin: { name: "Goblin", hp: "1d6", dmg: "by weapon", ac: 13, atk: 2, poison: false, xp: 15, usesWeapon: true, weapons: { dagger: "1d4", spear: "1d6", bow: "1d6" }, ascii: "    /\\  /\\     \n   ( o  o )    \n    \\ -- /     \n    /|  |\\     \n   / |  | \\    " },
-    troll: { name: "Troll", hp: "3d6", dmg: "2d4", ac: 14, atk: 3, poison: false, xp: 50, usesWeapon: false, weapons: null, ascii: "    _____      \n   / o o \\     \n  |  ===  |    \n  | \\   / |    \n /|  | |  |\\   \n/ |  |_|  | \\  \n  |_______|    \n   |  | |  |   " },
+    giant_rat: { name: "Giant Rat", hp: "1d4", dmg: "1d2", ac: 10, atk: 0, poison: false, xp: 5, usesWeapon: false, weapons: null, environments: ["cave", "ruins", "swamp"], relationships: { giant_rat: 0.9, giant_spider: 0.6 }, ascii: "        ,     \n   (\\,/)      \n    oo   '''// \n  ,/_;~,      \n  \"'   \"      " },
+    giant_spider: { name: "Giant Spider", hp: "1d4", dmg: "1d2", ac: 12, atk: 1, poison: true, xp: 10, usesWeapon: false, weapons: null, environments: ["cave", "forest"], relationships: { giant_rat: 0.6, giant_spider: 0.5 }, ascii: " \\  . .  /    \n  \\|o o|/     \n --VVVVV--    \n  /|   |\\     \n / |   | \\    " },
+    giant_frog: { name: "Giant Frog", hp: "1d6", dmg: "1d4", ac: 12, atk: 1, poison: false, xp: 10, usesWeapon: false, weapons: null, environments: ["swamp", "shore"], relationships: { giant_frog: 0.8 }, ascii: "    @..@       \n   (----)      \n  ( >  < )     \n   ^    ^      \n  \"\"    \"\"     " },
+    goblin: { name: "Goblin", hp: "1d6", dmg: "by weapon", ac: 13, atk: 2, poison: false, xp: 15, usesWeapon: true, weapons: { dagger: "1d4", spear: "1d6", bow: "1d6" }, environments: ["cave", "forest", "ruins"], relationships: { goblin: 0.9, giant_rat: 0.5, troll: 0.2 }, ascii: "    /\\  /\\     \n   ( o  o )    \n    \\ -- /     \n    /|  |\\     \n   / |  | \\    " },
+    troll: { name: "Troll", hp: "3d6", dmg: "2d4", ac: 14, atk: 3, poison: false, xp: 50, usesWeapon: false, weapons: null, environments: ["cave", "swamp", "forest"], relationships: { goblin: 0.4 }, ascii: "    _____      \n   / o o \\     \n  |  ===  |    \n  | \\   / |    \n /|  | |  |\\   \n/ |  |_|  | \\  \n  |_______|    \n   |  | |  |   " },
   };
 }
 
@@ -351,7 +351,9 @@ function renderAdventureSelect() {
     if (completedAdventures.indexOf(a.id) !== -1) return;
     const opt = document.createElement("option");
     opt.value = a.id;
-    opt.textContent = a.name + " (" + a.encounters.length + " enc)";
+    var envLabel = a.environment && ENVIRONMENTS[a.environment] ? " [" + ENVIRONMENTS[a.environment].name + "]" : "";
+    var diffLabel = a.difficulty ? " D:" + Math.round(a.difficulty) : "";
+    opt.textContent = a.name + envLabel + diffLabel + " (" + a.encounters.length + " enc)";
     sel.appendChild(opt);
   });
 }

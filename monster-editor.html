@@ -145,6 +145,20 @@ button.action { margin-top: 12px; width: 100%; }
         </div>
       </div>
       <div class="field">
+        <label>ENVIRONMENTS</label>
+        <div id="env-checkboxes" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;"></div>
+      </div>
+      <div class="field">
+        <label>RELATIONSHIPS</label>
+        <div class="weapon-editor" id="rel-editor">
+          <div id="rel-list"></div>
+          <div style="display:flex;gap:6px;margin-top:6px;">
+            <select id="rel-monster-select" style="font-family:'Courier New',monospace;background:#1a1a2e;color:#e0e0e0;border:1px solid #0f3460;padding:4px 6px;border-radius:3px;font-size:13px;flex:1;"></select>
+            <button class="add-weapon-btn" id="add-rel-btn">+ Add</button>
+          </div>
+        </div>
+      </div>
+      <div class="field">
         <label>ASCII ART</label>
         <textarea id="mon-ascii" style="min-height:120px;font-size:12px;line-height:1.2;" placeholder="ASCII art..."></textarea>
       </div>
@@ -177,6 +191,8 @@ function getDefaultMonsters() {
       xp: 5,
       usesWeapon: false,
       weapons: null,
+      environments: ["cave", "ruins", "swamp"],
+      relationships: { giant_rat: 0.9, giant_spider: 0.6 },
       ascii: [
         "        ,     ",
         "   (\\,/)      ",
@@ -195,6 +211,8 @@ function getDefaultMonsters() {
       xp: 10,
       usesWeapon: false,
       weapons: null,
+      environments: ["cave", "forest"],
+      relationships: { giant_rat: 0.6, giant_spider: 0.5 },
       ascii: [
         " \\  . .  /    ",
         "  \\|o o|/     ",
@@ -213,6 +231,8 @@ function getDefaultMonsters() {
       xp: 10,
       usesWeapon: false,
       weapons: null,
+      environments: ["swamp", "shore"],
+      relationships: { giant_frog: 0.8 },
       ascii: [
         "    @..@       ",
         "   (----)      ",
@@ -231,6 +251,8 @@ function getDefaultMonsters() {
       xp: 15,
       usesWeapon: true,
       weapons: { dagger: "1d4", spear: "1d6", bow: "1d6" },
+      environments: ["cave", "forest", "ruins"],
+      relationships: { goblin: 0.9, giant_rat: 0.5, troll: 0.2 },
       ascii: [
         "    /\\  /\\     ",
         "   ( o  o )    ",
@@ -249,6 +271,8 @@ function getDefaultMonsters() {
       xp: 50,
       usesWeapon: false,
       weapons: null,
+      environments: ["cave", "swamp", "forest"],
+      relationships: { goblin: 0.4 },
       ascii: [
         "    _____      ",
         "   / o o \\     ",
@@ -340,6 +364,8 @@ function renderEditor() {
   if (m.usesWeapon) {
     renderWeapons();
   }
+  renderEnvCheckboxes();
+  renderRelationships();
 }
 
 function renderWeapons() {
@@ -393,6 +419,89 @@ function renderWeapons() {
   });
 }
 
+function renderEnvCheckboxes() {
+  var container = document.getElementById("env-checkboxes");
+  container.innerHTML = "";
+  if (!selectedKey || !monsters[selectedKey]) return;
+  var m = monsters[selectedKey];
+  if (!m.environments) m.environments = [];
+  var envKeys = Object.keys(ENVIRONMENTS);
+  envKeys.forEach(function(envKey) {
+    var label = document.createElement("label");
+    label.style.cssText = "display:flex;align-items:center;gap:4px;font-size:13px;color:#e0e0e0;cursor:pointer;";
+    var cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = m.environments.indexOf(envKey) >= 0;
+    cb.style.width = "auto";
+    cb.onchange = function() {
+      if (cb.checked) {
+        if (m.environments.indexOf(envKey) < 0) m.environments.push(envKey);
+      } else {
+        m.environments = m.environments.filter(function(e) { return e !== envKey; });
+      }
+      saveMonsters();
+      renderPreview();
+    };
+    label.appendChild(cb);
+    label.appendChild(document.createTextNode(ENVIRONMENTS[envKey].name));
+    container.appendChild(label);
+  });
+}
+
+function renderRelationships() {
+  var list = document.getElementById("rel-list");
+  list.innerHTML = "";
+  if (!selectedKey || !monsters[selectedKey]) return;
+  var m = monsters[selectedKey];
+  if (!m.relationships) m.relationships = {};
+  Object.keys(m.relationships).forEach(function(relKey) {
+    var row = document.createElement("div");
+    row.className = "weapon-row";
+    var nameSpan = document.createElement("span");
+    nameSpan.style.cssText = "flex:1;font-size:13px;color:#e0e0e0;";
+    var relMon = monsters[relKey];
+    nameSpan.textContent = relMon ? relMon.name : relKey;
+    var weightInput = document.createElement("input");
+    weightInput.className = "wep-dice";
+    weightInput.type = "number";
+    weightInput.min = "0";
+    weightInput.max = "1";
+    weightInput.step = "0.1";
+    weightInput.value = m.relationships[relKey];
+    weightInput.onchange = function() {
+      var val = parseFloat(weightInput.value);
+      if (isNaN(val)) val = 0;
+      m.relationships[relKey] = Math.min(1, Math.max(0, val));
+      saveMonsters();
+    };
+    var rem = document.createElement("button");
+    rem.className = "remove-btn";
+    rem.textContent = "X";
+    rem.onclick = function() {
+      delete m.relationships[relKey];
+      saveMonsters();
+      renderRelationships();
+      renderPreview();
+    };
+    row.appendChild(nameSpan);
+    row.appendChild(weightInput);
+    row.appendChild(rem);
+    list.appendChild(row);
+  });
+
+  // Populate add-relationship select
+  var sel = document.getElementById("rel-monster-select");
+  sel.innerHTML = "";
+  Object.keys(monsters).forEach(function(key) {
+    if (!m.relationships[key]) {
+      var opt = document.createElement("option");
+      opt.value = key;
+      opt.textContent = monsters[key].name;
+      sel.appendChild(opt);
+    }
+  });
+}
+
 function renderPreview() {
   if (!selectedKey || !monsters[selectedKey]) {
     document.getElementById("preview-empty").style.display = "block";
@@ -417,6 +526,18 @@ function renderPreview() {
     html += '<p><span class="label">Weapons:</span></p>';
     Object.keys(m.weapons).forEach(w => {
       html += '<p style="margin-left:12px"><span class="val">' + w + ' (' + m.weapons[w] + ')</span></p>';
+    });
+  }
+  html += '<p><span class="label">Strength:</span> <span class="val">' + calcMonsterStrength(m) + '</span></p>';
+  if (m.environments && m.environments.length > 0) {
+    var envNames = m.environments.map(function(e) { return ENVIRONMENTS[e] ? ENVIRONMENTS[e].name : e; });
+    html += '<p><span class="label">Environments:</span> <span class="val">' + envNames.join(", ") + '</span></p>';
+  }
+  if (m.relationships && Object.keys(m.relationships).length > 0) {
+    html += '<p><span class="label">Relationships:</span></p>';
+    Object.keys(m.relationships).forEach(function(rk) {
+      var rn = monsters[rk] ? monsters[rk].name : rk;
+      html += '<p style="margin-left:12px"><span class="val">' + rn + ' (' + m.relationships[rk] + ')</span></p>';
     });
   }
   document.getElementById("preview-stats").innerHTML = html;
@@ -490,6 +611,18 @@ document.getElementById("add-weapon-btn").addEventListener("click", () => {
   renderPreview();
 });
 
+document.getElementById("add-rel-btn").addEventListener("click", () => {
+  if (!selectedKey || !monsters[selectedKey]) return;
+  var sel = document.getElementById("rel-monster-select");
+  var relKey = sel.value;
+  if (!relKey) return;
+  if (!monsters[selectedKey].relationships) monsters[selectedKey].relationships = {};
+  monsters[selectedKey].relationships[relKey] = 0.5;
+  saveMonsters();
+  renderRelationships();
+  renderPreview();
+});
+
 document.getElementById("new-monster-btn").addEventListener("click", () => {
   let name = "New Monster";
   let key = makeKey(name);
@@ -505,6 +638,8 @@ document.getElementById("new-monster-btn").addEventListener("click", () => {
     xp: 5,
     usesWeapon: false,
     weapons: null,
+    environments: [],
+    relationships: {},
     ascii: "  ???  \n  ???  \n  ???  ",
   };
   selectedKey = key;
